@@ -1,6 +1,7 @@
 import { appendListing, loadListings, saveListings } from "./lib/storage.js";
 import { formatCurrency, formatDate } from "./lib/format.js";
 import { validateListingDraft } from "./lib/validation.js";
+import { matchesListingQuery } from "./lib/search.js";
 
 const logoImages = document.querySelectorAll('img[src="assets/cc-logo.png"]');
 const listingGrid = document.querySelector("[data-listing-grid]");
@@ -127,8 +128,7 @@ function renderListings() {
   const category = String(formData.get("category") || "");
   const condition = String(formData.get("condition") || "");
   const filtered = listings.filter((listing) => {
-    const searchable = `${listing.title} ${listing.description} ${listing.location} ${listing.category}`.toLowerCase();
-    return (!query || searchable.includes(query))
+    return matchesListingQuery(listing, query)
       && (!category || listing.category === category)
       && (!condition || listing.condition === condition);
   });
