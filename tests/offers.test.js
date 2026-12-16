@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createOffer, validateOfferDraft } from "../src/lib/offers.js";
+import { createOffer, quickOfferAmount, validateOfferDraft } from "../src/lib/offers.js";
 
 test("validates positive whole-number offers and optional messages", () => {
   assert.equal(validateOfferDraft("1200", ""), "");
   assert.match(validateOfferDraft("0", ""), /greater than zero/);
   assert.match(validateOfferDraft("1200.5", ""), /whole-number/);
   assert.match(validateOfferDraft("1200", "x".repeat(501)), /500 characters/);
+});
+
+test("calculates the supported quick-offer percentages", () => {
+  assert.equal(quickOfferAmount(1500, 80), 1200);
+  assert.equal(quickOfferAmount(1500, 85), 1275);
+  assert.equal(quickOfferAmount(1500, 90), 1350);
+  assert.throws(() => quickOfferAmount(1500, 70), /80%, 85%, or 90%/);
 });
 
 test("persists an offer with buyer, listing, amount, message, and pending status", () => {

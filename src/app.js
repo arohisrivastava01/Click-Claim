@@ -11,7 +11,7 @@ import { matchesListingQuery } from "./lib/search.js";
 import { matchesPriceRange, validatePriceRange } from "./lib/price-filter.js";
 import { sortListings } from "./lib/listing-sort.js";
 import { getListingInterestCount } from "./lib/interests.js";
-import { createOffer, validateOfferDraft } from "./lib/offers.js";
+import { createOffer, quickOfferAmount, validateOfferDraft } from "./lib/offers.js";
 
 const logoImages = document.querySelectorAll('img[src="assets/cc-logo.png"]');
 const listingGrid = document.querySelector("[data-listing-grid]");
@@ -349,6 +349,11 @@ function showListingDetail(listingId) {
   const interestedBuyerIds = Array.isArray(listing.interestedBuyerIds) ? listing.interestedBuyerIds : [];
   const alreadyInterested = buyerId ? interestedBuyerIds.includes(buyerId) : false;
   const interestCount = getListingInterestCount(listing);
+  const quickOfferButtons = [80, 85, 90].map((percentage) => `
+    <button class="quick-offer-chip" type="button" data-offer-percent="${percentage}" aria-pressed="false">
+      ${percentage}% · ${formatCurrency(quickOfferAmount(listing.price, percentage))}
+    </button>
+  `).join("");
 
   detailContent.dataset.listingId = listing.id;
   detailContent.innerHTML = `
@@ -375,6 +380,10 @@ function showListingDetail(listingId) {
               <span>Your offer (₹)</span>
               <input id="buyer-offer-amount" name="amount" type="number" min="1" step="1" required>
             </label>
+            <div class="quick-offers" role="group" aria-label="Quick offer percentages">
+              <span>Quick offers</span>
+              ${quickOfferButtons}
+            </div>
             <label class="form-field" for="buyer-offer-message">
               <span>Message (optional)</span>
               <textarea id="buyer-offer-message" name="message" rows="3" maxlength="500" placeholder="Share a question or pickup note."></textarea>
@@ -411,6 +420,21 @@ function showListingDetail(listingId) {
 
 detailContent.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) {
+    return;
+  }
+
+  const quickOfferButton = event.target.closest("[data-offer-percent]");
+  if (quickOfferButton) {
+    const listing = listings.find((item) => item.id === detailContent.dataset.listingId);
+    if (!listing) {
+      return;
+    }
+
+    const amount = quickOfferAmount(listing.price, Number(quickOfferButton.dataset.offerPercent));
+    detailContent.querySelector('[data-offer-form] [name="amount"]').value = String(amount);
+    detailContent.querySelectorAll("[data-offer-percent]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button === quickOfferButton));
+    });
     return;
   }
 

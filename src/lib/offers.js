@@ -1,4 +1,5 @@
 const OFFERS_KEY = "click-claim:offers:v1";
+const QUICK_OFFER_PERCENTAGES = [80, 85, 90];
 
 export function validateOfferDraft(amountValue, message) {
   const amount = Number(amountValue);
@@ -9,6 +10,16 @@ export function validateOfferDraft(amountValue, message) {
     return "Offer messages must be 500 characters or fewer.";
   }
   return "";
+}
+
+export function quickOfferAmount(askingPrice, percentage) {
+  if (!Number.isSafeInteger(askingPrice) || askingPrice < 1) {
+    throw new TypeError("Asking price must be a positive whole number.");
+  }
+  if (!QUICK_OFFER_PERCENTAGES.includes(percentage)) {
+    throw new RangeError("Choose an 80%, 85%, or 90% quick offer.");
+  }
+  return Math.max(1, Math.round(askingPrice * percentage / 100));
 }
 
 export function loadOffers() {
