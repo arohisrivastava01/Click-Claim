@@ -60,6 +60,9 @@ function listingCard(listing) {
   const title = escapeHtml(listing.title);
   const category = escapeHtml(listing.category);
   const condition = escapeHtml(listing.condition);
+  const negotiableBadge = listing.negotiable
+    ? '<span class="negotiable-badge">Negotiable</span>'
+    : "";
   const seller = escapeHtml(listing.seller.name);
   const location = escapeHtml(listing.location);
   const visual = escapeHtml(listing.visual);
@@ -95,7 +98,7 @@ function listingCard(listing) {
         <button class="save-button" type="button" aria-label="Save ${title}" title="Save listing">♡</button>
       </div>
       <div class="listing-card__body">
-        <div class="listing-card__meta"><span>${category}</span><span>${condition}</span></div>
+        <div class="listing-card__meta"><span>${category}</span><span>${condition}</span>${negotiableBadge}</div>
         <h3>${title}</h3>
         <p class="listing-card__seller">${seller} <span>·</span> ${location}</p>
         <p class="listing-card__date">Listed ${formatDate(listing.createdAt)}</p>
@@ -276,6 +279,7 @@ function showEditListingForm(listingId) {
   listingForm.elements.namedItem("category").value = listing.category;
   listingForm.elements.namedItem("condition").value = listing.condition;
   listingForm.elements.namedItem("price").value = String(listing.price);
+  listingForm.elements.namedItem("negotiable").checked = Boolean(listing.negotiable);
   listingForm.elements.namedItem("location").value = listing.location;
   listingForm.elements.namedItem("description").value = listing.description;
   listingForm.elements.namedItem("sellerName").value = listing.seller.name;
@@ -404,7 +408,7 @@ listingForm.addEventListener("submit", async (event) => {
       category: draft.category,
       condition: draft.condition,
       price: Number(draft.price),
-      negotiable: listingBeingEdited ? listingBeingEdited.negotiable : false,
+      negotiable: Boolean(formData.get("negotiable")),
       location: draft.location,
       description: draft.description,
       seller: {
