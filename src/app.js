@@ -20,6 +20,8 @@ const photoField = document.querySelector("[data-photo-field]");
 const photoPreview = document.querySelector("[data-photo-preview]");
 const listingSubmit = document.querySelector("[data-listing-submit]");
 const listingFormTitle = document.querySelector("#listing-form-title");
+const detailDialog = document.querySelector("[data-detail-dialog]");
+const detailContent = document.querySelector("[data-detail-content]");
 let listings;
 let storageError;
 let editingListingId = null;
@@ -115,6 +117,7 @@ function listingCard(listing) {
           <img class="listing-card__brand-logo" src="assets/cc-logo.png" alt="Click & Claim C&C logo" loading="lazy">
           <span>${Number(listing.interests) || 0} interested</span>
         </div>
+        <button class="listing-card__view" type="button" data-view-listing="${escapeHtml(listing.id)}">View item details</button>
         ${managementActions}
       </div>
     </article>
@@ -198,6 +201,46 @@ function updateConditionQuickFilters() {
   conditionQuickFilters.querySelectorAll("[data-condition-filter]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.conditionFilter === activeCondition));
   });
+}
+
+function showListingDetail(listingId) {
+  const listing = listings.find((item) => item.id === listingId);
+  if (!listing) {
+    return;
+  }
+
+  const photos = Array.isArray(listing.photos) ? listing.photos : [];
+  const coverIndex = Number.isInteger(listing.coverPhotoIndex) ? listing.coverPhotoIndex : 0;
+  const coverPhoto = photos[coverIndex] || photos[0];
+  const image = typeof coverPhoto === "string" && coverPhoto.startsWith("data:image/")
+    ? `<img src="${escapeHtml(coverPhoto)}" alt="${escapeHtml(listing.title)}">`
+    : `<div class="detail-visual" aria-hidden="true">${escapeHtml(listing.visual)}</div>`;
+  const sellerName = escapeHtml(listing.seller.name);
+
+  detailContent.innerHTML = `
+    <div class="detail-layout">
+      <div class="detail-hero">${image}</div>
+      <div class="detail-copy">
+        <p class="eyebrow">${escapeHtml(listing.category)}</p>
+        <h2 id="detail-title">${escapeHtml(listing.title)}</h2>
+        <p class="detail-price">${formatCurrency(listing.price)}${listing.negotiable ? '<span>Negotiable</span>' : ""}</p>
+        <p class="detail-description">${escapeHtml(listing.description)}</p>
+        <dl class="detail-facts">
+          <div><dt>Condition</dt><dd>${escapeHtml(listing.condition)}</dd></div>
+          <div><dt>Seller</dt><dd>${sellerName}</dd></div>
+          <div><dt>Pickup area</dt><dd>${escapeHtml(listing.location)}</dd></div>
+          <div><dt>Status</dt><dd>${escapeHtml(listing.status)}</dd></div>
+          <div><dt>Listed</dt><dd>${formatDate(listing.createdAt)}</dd></div>
+        </dl>
+        <div class="detail-brand">
+          <img src="assets/cc-logo.png" alt="Click & Claim C&C logo">
+          <span>Local finds, shared locally</span>
+        </div>
+      </div>
+    </div>
+  `;
+  detailContent.querySelectorAll('img[src="assets/cc-logo.png"]').forEach(registerLogoFallback);
+  detailDialog.showModal();
 }
 
 let selectedPhotos = [];
@@ -388,6 +431,11 @@ listingGrid.addEventListener("click", (event) => {
   }
 
   const editButton = event.target.closest("[data-edit-listing]");
+  const viewButton = event.target.closest("[data-view-listing]");
+  if (viewButton) {
+    showListingDetail(viewButton.dataset.viewListing);
+    return;
+  }
   if (editButton) {
     showEditListingForm(editButton.dataset.editListing);
     return;
@@ -412,6 +460,12 @@ listingGrid.addEventListener("click", (event) => {
     console.error(error);
     storageError = error;
     renderListings();
+  }
+});
+
+detailDialog.addEventListener("click", (event) => {
+  if (event.target === detailDialog || event.target.closest("[data-close-detail]")) {
+    detailDialog.close();
   }
 });
 
