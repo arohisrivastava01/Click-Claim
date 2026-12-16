@@ -11,6 +11,7 @@ import { matchesListingQuery } from "./lib/search.js";
 import { matchesPriceRange, validatePriceRange } from "./lib/price-filter.js";
 import { sortListings } from "./lib/listing-sort.js";
 import { getListingInterestCount } from "./lib/interests.js";
+import { createOffer, validateOfferDraft } from "./lib/offers.js";
 
 const logoImages = document.querySelectorAll('img[src="assets/cc-logo.png"]');
 const listingGrid = document.querySelector("[data-listing-grid]");
@@ -54,6 +55,21 @@ function escapeHtml(value) {
 
 function showBrandFallback(image) {
   if (image.dataset.logoFallback) {
+    return;
+  }
+
+  const offerToggle = event.target.closest("[data-toggle-offer]");
+  if (offerToggle) {
+    const form = detailContent.querySelector("[data-offer-form]");
+    form.hidden = false;
+    offerToggle.hidden = true;
+    form.querySelector('[name="amount"]').focus();
+    return;
+  }
+
+  if (event.target.closest("[data-cancel-offer]")) {
+    detailContent.querySelector("[data-offer-form]").hidden = true;
+    detailContent.querySelector("[data-toggle-offer]").hidden = false;
     return;
   }
 
@@ -211,6 +227,40 @@ function renderListings() {
       && matchesPriceRange(listing.price, minPrice, maxPrice);
   });
 
+  detailContent.addEventListener("submit", (event) => {
+    if (!(event.target instanceof HTMLFormElement) || !event.target.matches("[data-offer-form]")) {
+      return;
+    }
+    event.preventDefault();
+
+    const form = event.target;
+    const amount = Number(form.elements.namedItem("amount").value);
+    const message = String(form.elements.namedItem("message").value || "").trim();
+    const error = validateOfferDraft(amount, message);
+    const feedback = detailContent.querySelector("[data-offer-feedback]");
+    if (error) {
+      feedback.textContent = error;
+      return;
+    }
+
+    try {
+      const buyerId = getOrCreateBuyerId();
+      const offer = createOffer({
+        listingId: form.dataset.offerForm,
+        buyerId,
+        amount,
+        message
+      });
+      feedback.textContent = `Your ${formatCurrency(offer.amount)} offer was sent.`;
+      form.reset();
+      form.hidden = true;
+      detailContent.querySelector("[data-toggle-offer]").hidden = false;
+    } catch (caughtError) {
+      console.error(caughtError);
+      feedback.textContent = caughtError.message;
+    }
+  });
+
   filterError.textContent = priceRangeError;
   if (priceRangeError) {
     listingCount.textContent = "Check price range";
@@ -318,6 +368,24 @@ function showListingDetail(listingId) {
           <span data-detail-interest-count aria-live="polite">${interestCount} interested</span>
           <p data-interest-feedback role="status" aria-live="polite">${escapeHtml(buyerIdError || (alreadyInterested ? "Your interest has been recorded." : ""))}</p>
         </div>
+        <section class="offer-panel" aria-label="Make an offer">
+          <button class="button button--outline" type="button" data-toggle-offer="${escapeHtml(listing.id)}">Bargain / Make an Offer</button>
+          <form class="offer-form" data-offer-form="${escapeHtml(listing.id)}" hidden>
+            <label class="form-field" for="buyer-offer-amount">
+              <span>Your offer (₹)</span>
+              <input id="buyer-offer-amount" name="amount" type="number" min="1" step="1" required>
+            </label>
+            <label class="form-field" for="buyer-offer-message">
+              <span>Message (optional)</span>
+              <textarea id="buyer-offer-message" name="message" rows="3" maxlength="500" placeholder="Share a question or pickup note."></textarea>
+            </label>
+            <div class="offer-form__actions">
+              <button class="button button--outline" type="button" data-cancel-offer>Cancel</button>
+              <button class="button button--gold" type="submit">Send offer</button>
+            </div>
+          </form>
+          <p class="offer-feedback" data-offer-feedback role="status" aria-live="polite"></p>
+        </section>
         <dl class="detail-facts">
           <div><dt>Condition</dt><dd>${escapeHtml(listing.condition)}</dd></div>
           <div><dt>Seller</dt><dd>${sellerName}</dd></div>

@@ -1,0 +1,70 @@
+const OFFERS_KEY = "click-claim:offers:v1";
+
+export function validateOfferDraft(amountValue, message) {
+  const amount = Number(amountValue);
+  if (!Number.isSafeInteger(amount) || amount < 1) {
+    return "Enter a whole-number offer greater than zero.";
+  }
+  if (typeof message !== "string" || message.length > 500) {
+    return "Offer messages must be 500 characters or fewer.";
+  }
+  return "";
+}
+
+export function loadOffers() {
+  let saved;
+  try {
+    saved = window.localStorage.getItem(OFFERS_KEY);
+  } catch (error) {
+    throw new Error(`Unable to access offer storage: ${error.message}`);
+  }
+
+  if (saved === null) {
+    return [];
+  }
+
+  let offers;
+  try {
+    offers = JSON.parse(saved);
+  } catch (error) {
+    throw new Error(`Saved offers are unreadable: ${error.message}`);
+  }
+  if (!Array.isArray(offers)) {
+    throw new Error("Saved offers are invalid. Clear this site's browser data to restore them.");
+  }
+  return offers;
+}
+
+export function saveOffers(offers) {
+  if (!Array.isArray(offers)) {
+    throw new TypeError("Offers must be an array.");
+  }
+
+  try {
+    window.localStorage.setItem(OFFERS_KEY, JSON.stringify(offers));
+  } catch (error) {
+    throw new Error(`Unable to save offers: ${error.message}`);
+  }
+}
+
+export function createOffer({ listingId, buyerId, amount, message }) {
+  if (typeof listingId !== "string" || !listingId || typeof buyerId !== "string" || !buyerId) {
+    throw new TypeError("A listing and buyer are required to create an offer.");
+  }
+  const validationError = validateOfferDraft(amount, message);
+  if (validationError) {
+    throw new TypeError(validationError);
+  }
+
+  const offer = {
+    id: `offer-${window.crypto.randomUUID()}`,
+    listingId,
+    buyerId,
+    amount,
+    message: message.trim(),
+    status: "Pending",
+    createdAt: new Date().toISOString()
+  };
+  saveOffers([...loadOffers(), offer]);
+  return offer;
+}
