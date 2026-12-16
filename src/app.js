@@ -211,15 +211,31 @@ function showListingDetail(listingId) {
 
   const photos = Array.isArray(listing.photos) ? listing.photos : [];
   const coverIndex = Number.isInteger(listing.coverPhotoIndex) ? listing.coverPhotoIndex : 0;
-  const coverPhoto = photos[coverIndex] || photos[0];
-  const image = typeof coverPhoto === "string" && coverPhoto.startsWith("data:image/")
-    ? `<img src="${escapeHtml(coverPhoto)}" alt="${escapeHtml(listing.title)}">`
+  const galleryPhotos = photos
+    .map((photo, index) => typeof photo === "string" && photo.startsWith("data:image/") ? { photo, index } : null)
+    .filter(Boolean);
+  const activePhoto = galleryPhotos.find(({ index }) => index === coverIndex) || galleryPhotos[0];
+  const image = activePhoto
+    ? `<img data-detail-main-image src="${escapeHtml(activePhoto.photo)}" alt="${escapeHtml(listing.title)}">`
     : `<div class="detail-visual" aria-hidden="true">${escapeHtml(listing.visual)}</div>`;
+  const thumbnails = galleryPhotos.length > 1
+    ? `<div class="detail-gallery__thumbnails" role="group" aria-label="Item photos">
+        ${galleryPhotos.map(({ photo, index }) => `
+          <button class="detail-gallery__thumbnail${activePhoto.index === index ? " is-active" : ""}" type="button" data-detail-photo="${index}" aria-pressed="${activePhoto.index === index}" aria-label="Show photo ${index + 1} of ${escapeHtml(listing.title)}">
+            <img src="${escapeHtml(photo)}" alt="" loading="lazy">
+          </button>
+        `).join("")}
+      </div>`
+    : "";
   const sellerName = escapeHtml(listing.seller.name);
 
+  detailContent.dataset.listingId = listing.id;
   detailContent.innerHTML = `
     <div class="detail-layout">
-      <div class="detail-hero">${image}</div>
+      <div class="detail-gallery">
+        <div class="detail-hero">${image}</div>
+        ${thumbnails}
+      </div>
       <div class="detail-copy">
         <p class="eyebrow">${escapeHtml(listing.category)}</p>
         <h2 id="detail-title">${escapeHtml(listing.title)}</h2>
@@ -242,6 +258,37 @@ function showListingDetail(listingId) {
   detailContent.querySelectorAll('img[src="assets/cc-logo.png"]').forEach(registerLogoFallback);
   detailDialog.showModal();
 }
+
+detailContent.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) {
+    return;
+  }
+
+  const thumbnail = event.target.closest("[data-detail-photo]");
+  if (!thumbnail) {
+    return;
+  }
+
+  const photoIndex = Number(thumbnail.dataset.detailPhoto);
+  const activeListing = listings.find((listing) => listing.id === detailContent.dataset.listingId);
+  const photo = activeListing && Array.isArray(activeListing.photos)
+    ? activeListing.photos[photoIndex]
+    : null;
+  if (!Number.isInteger(photoIndex) || typeof photo !== "string" || !photo.startsWith("data:image/")) {
+    return;
+  }
+
+  const mainImage = detailContent.querySelector("[data-detail-main-image]");
+  if (!mainImage) {
+    return;
+  }
+  mainImage.src = photo;
+  detailContent.querySelectorAll("[data-detail-photo]").forEach((button) => {
+    const active = Number(button.dataset.detailPhoto) === photoIndex;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+});
 
 let selectedPhotos = [];
 let photoPreviewUrls = [];
