@@ -228,6 +228,8 @@ function showListingDetail(listingId) {
       </div>`
     : "";
   const sellerName = escapeHtml(listing.seller.name);
+  const pickupArea = String(listing.location);
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pickupArea)}`;
 
   detailContent.dataset.listingId = listing.id;
   detailContent.innerHTML = `
@@ -248,6 +250,11 @@ function showListingDetail(listingId) {
           <div><dt>Status</dt><dd>${escapeHtml(listing.status)}</dd></div>
           <div><dt>Listed</dt><dd>${formatDate(listing.createdAt)}</dd></div>
         </dl>
+        <section class="pickup-info" aria-labelledby="pickup-info-title">
+          <h3 id="pickup-info-title">Pickup and meetup</h3>
+          <p>Arrange the exact handoff point directly with the seller. For your safety, meet in a public place.</p>
+          <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer">View pickup area on map <span aria-hidden="true">↗</span></a>
+        </section>
         <div class="detail-brand">
           <img src="assets/cc-logo.png" alt="Click & Claim C&C logo">
           <span>Local finds, shared locally</span>
