@@ -75,7 +75,15 @@ function listingCard(listing) {
     ? `<img class="listing-card__cover" src="${coverPhoto}" alt="" loading="lazy" decoding="async">`
     : `<span aria-hidden="true">${visual}</span>`;
   const managementActions = listing.id.startsWith("listing-")
-    ? `<div class="listing-card__management"><button class="listing-manage-button" type="button" data-edit-listing="${escapeHtml(listing.id)}">Edit listing</button></div>`
+    ? `<div class="listing-card__management">
+        <label class="listing-status-control">
+          <span class="visually-hidden">Status for ${title}</span>
+          <select data-listing-status="${escapeHtml(listing.id)}" aria-label="Status for ${title}">
+            ${["Available", "Bargaining", "Reserved", "Sold"].map((status) => `<option value="${status}"${listing.status === status ? " selected" : ""}>${status}</option>`).join("")}
+          </select>
+        </label>
+        <button class="listing-manage-button" type="button" data-edit-listing="${escapeHtml(listing.id)}">Edit listing</button>
+      </div>`
     : "";
 
   return `
@@ -294,6 +302,33 @@ listingGrid.addEventListener("click", (event) => {
   const editButton = event.target.closest("[data-edit-listing]");
   if (editButton) {
     showEditListingForm(editButton.dataset.editListing);
+  }
+});
+
+listingGrid.addEventListener("change", (event) => {
+  if (!(event.target instanceof HTMLSelectElement) || !event.target.matches("[data-listing-status]")) {
+    return;
+  }
+
+  const listingId = event.target.dataset.listingStatus;
+  const nextStatus = event.target.value;
+  const allowedStatuses = ["Available", "Bargaining", "Reserved", "Sold"];
+  const listing = listings.find((item) => item.id === listingId);
+  if (!listing || !allowedStatuses.includes(nextStatus)) {
+    return;
+  }
+
+  const updatedListings = listings.map((item) => (
+    item.id === listingId ? { ...item, status: nextStatus } : item
+  ));
+  try {
+    saveListings(updatedListings);
+    listings = updatedListings;
+    renderListings();
+  } catch (error) {
+    console.error(error);
+    storageError = error;
+    renderListings();
   }
 });
 
