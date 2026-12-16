@@ -45,3 +45,16 @@ export function saveListings(listings) {
     throw new Error(`Unable to save marketplace listings: ${error.message}`);
   }
 }
+
+export function appendListing(listings, listing) {
+  if (!Array.isArray(listings)) {
+    throw new TypeError("Marketplace listings must be an array.");
+  }
+  if (!listing || typeof listing !== "object" || Array.isArray(listing)) {
+    throw new TypeError("A marketplace listing object is required.");
+  }
+
+  const updatedListings = [...listings, listing];
+  saveListings(updatedListings);
+  return updatedListings;
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { loadListings, saveListings } from "../src/lib/storage.js";
+import { appendListing, loadListings, saveListings } from "../src/lib/storage.js";
 
 let storage;
 
@@ -39,6 +39,21 @@ test("loads existing listings without overwriting them", () => {
   storage.setItem("click-claim:listings:v1", JSON.stringify(existing));
 
   assert.deepEqual(loadListings(), existing);
+});
+
+test("appends and persists a new listing without replacing existing data", () => {
+  const existing = loadListings();
+  const newListing = { id: "created-item", title: "Created listing" };
+  const updated = appendListing(existing, newListing);
+
+  assert.equal(updated.length, existing.length + 1);
+  assert.deepEqual(JSON.parse(storage.getItem("click-claim:listings:v1")), updated);
+  assert.equal(loadListings().at(-1).id, "created-item");
+});
+
+test("rejects invalid listing append arguments", () => {
+  assert.throws(() => appendListing({}, {}), /listings must be an array/);
+  assert.throws(() => appendListing([], null), /listing object is required/);
 });
 
 test("reports malformed saved JSON instead of silently resetting it", () => {

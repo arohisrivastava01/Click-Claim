@@ -1,4 +1,4 @@
-import { loadListings, saveListings } from "./lib/storage.js";
+import { appendListing, loadListings, saveListings } from "./lib/storage.js";
 import { formatCurrency, formatDate } from "./lib/format.js";
 import { validateListingDraft } from "./lib/validation.js";
 
@@ -304,9 +304,8 @@ listingForm.addEventListener("submit", async (event) => {
       coverPhotoIndex,
       createdAt: new Date().toISOString()
     };
-    const updatedListings = [...listings, listing];
-    saveListings(updatedListings);
-    listings = updatedListings;
+    listings = appendListing(listings, listing);
+    searchForm.reset();
     renderListings();
     listingDialog.close();
   } catch (error) {
