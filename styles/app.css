@@ -522,6 +522,15 @@ p {
   font-weight: 750;
 }
 
+.listing-delete-button {
+  padding: 0.4rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+  font-weight: 750;
+}
+
 .empty-state {
   grid-column: 1 / -1;
   margin: 0;

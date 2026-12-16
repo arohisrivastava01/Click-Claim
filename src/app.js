@@ -83,6 +83,7 @@ function listingCard(listing) {
           </select>
         </label>
         <button class="listing-manage-button" type="button" data-edit-listing="${escapeHtml(listing.id)}">Edit listing</button>
+        <button class="listing-delete-button" type="button" data-delete-listing="${escapeHtml(listing.id)}" aria-label="Delete ${title}">Delete</button>
       </div>`
     : "";
 
@@ -302,6 +303,28 @@ listingGrid.addEventListener("click", (event) => {
   const editButton = event.target.closest("[data-edit-listing]");
   if (editButton) {
     showEditListingForm(editButton.dataset.editListing);
+    return;
+  }
+
+  const deleteButton = event.target.closest("[data-delete-listing]");
+  if (!deleteButton) {
+    return;
+  }
+
+  const listing = listings.find((item) => item.id === deleteButton.dataset.deleteListing);
+  if (!listing || !window.confirm(`Delete "${listing.title}"? This cannot be undone.`)) {
+    return;
+  }
+
+  const updatedListings = listings.filter((item) => item.id !== listing.id);
+  try {
+    saveListings(updatedListings);
+    listings = updatedListings;
+    renderListings();
+  } catch (error) {
+    console.error(error);
+    storageError = error;
+    renderListings();
   }
 });
 
