@@ -60,10 +60,12 @@ function listingCard(listing) {
   const location = escapeHtml(listing.location);
   const visual = escapeHtml(listing.visual);
   const statusClass = listing.status.toLowerCase();
+  const coverPhotoIndex = Number.isInteger(listing.coverPhotoIndex) ? listing.coverPhotoIndex : 0;
+  const photos = Array.isArray(listing.photos) ? listing.photos : [];
   const coverPhoto = Array.isArray(listing.photos)
-    && typeof listing.photos[0] === "string"
-    && listing.photos[0].startsWith("data:image/")
-    ? escapeHtml(listing.photos[0])
+    && typeof (photos[coverPhotoIndex] || photos[0]) === "string"
+    && (photos[coverPhotoIndex] || photos[0]).startsWith("data:image/")
+    ? escapeHtml(photos[coverPhotoIndex] || photos[0])
     : null;
   const imageContent = coverPhoto
     ? `<img class="listing-card__cover" src="${coverPhoto}" alt="" loading="lazy" decoding="async">`
@@ -116,6 +118,7 @@ function renderListings() {
 
 let selectedPhotos = [];
 let photoPreviewUrls = [];
+let selectedCoverIndex = 0;
 
 function clearPhotoPreviews() {
   photoPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
@@ -131,19 +134,25 @@ function renderPhotoPreviews() {
     photoPreviewUrls.push(url);
 
     const figure = document.createElement("figure");
-    figure.className = "photo-preview__item";
+    figure.className = `photo-preview__item${index === selectedCoverIndex ? " photo-preview__item--cover" : ""}`;
     const image = document.createElement("img");
     image.src = url;
     image.alt = `Preview of selected photo ${index + 1}`;
     const caption = document.createElement("figcaption");
-    caption.textContent = `Photo ${index + 1}`;
+    caption.textContent = index === selectedCoverIndex ? `Photo ${index + 1} · Cover` : `Photo ${index + 1}`;
+    const coverButton = document.createElement("button");
+    coverButton.className = "photo-preview__cover";
+    coverButton.type = "button";
+    coverButton.dataset.setCover = String(index);
+    coverButton.setAttribute("aria-pressed", String(index === selectedCoverIndex));
+    coverButton.textContent = index === selectedCoverIndex ? "Cover photo" : "Set as cover";
     const removeButton = document.createElement("button");
     removeButton.className = "photo-preview__remove";
     removeButton.type = "button";
     removeButton.dataset.removePhoto = String(index);
     removeButton.setAttribute("aria-label", `Remove photo ${index + 1}`);
     removeButton.textContent = "Remove";
-    figure.append(image, caption, removeButton);
+    figure.append(image, caption, coverButton, removeButton);
     photoPreview.append(figure);
   });
   photoPreview.hidden = selectedPhotos.length === 0;
@@ -174,11 +183,22 @@ function readPhotoAsDataUrl(file) {
 
 photoInput.addEventListener("change", () => {
   selectedPhotos = Array.from(photoInput.files);
+  selectedCoverIndex = 0;
   renderPhotoPreviews();
 });
 
 photoPreview.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) {
+    return;
+  }
+
+  const coverButton = event.target.closest("[data-set-cover]");
+  if (coverButton) {
+    const coverIndex = Number(coverButton.dataset.setCover);
+    if (Number.isInteger(coverIndex) && coverIndex >= 0 && coverIndex < selectedPhotos.length) {
+      selectedCoverIndex = coverIndex;
+      renderPhotoPreviews();
+    }
     return;
   }
 
@@ -193,6 +213,11 @@ photoPreview.addEventListener("click", (event) => {
   }
 
   selectedPhotos.splice(index, 1);
+  if (index === selectedCoverIndex) {
+    selectedCoverIndex = selectedPhotos.length > 0 ? Math.min(index, selectedPhotos.length - 1) : 0;
+  } else if (index < selectedCoverIndex) {
+    selectedCoverIndex -= 1;
+  }
   updatePhotoInput();
   renderPhotoPreviews();
 });
@@ -200,6 +225,7 @@ photoPreview.addEventListener("click", (event) => {
 listingDialog.addEventListener("close", () => {
   listingForm.reset();
   selectedPhotos = [];
+  selectedCoverIndex = 0;
   clearPhotoPreviews();
 });
 
@@ -207,6 +233,7 @@ function showListingForm() {
   listingForm.reset();
   listingFormMessage.textContent = "";
   selectedPhotos = [];
+  selectedCoverIndex = 0;
   clearPhotoPreviews();
   listingDialog.showModal();
   document.querySelector("#listing-title").focus();
@@ -234,10 +261,12 @@ listingForm.addEventListener("submit", async (event) => {
   }
 
   const formData = new FormData(listingForm);
+  const photosToSave = [...selectedPhotos];
+  const coverPhotoIndex = selectedCoverIndex;
   listingSubmit.disabled = true;
   listingFormMessage.textContent = "";
   try {
-    const photos = await Promise.all(selectedPhotos.map(readPhotoAsDataUrl));
+    const photos = await Promise.all(photosToSave.map(readPhotoAsDataUrl));
     const listing = {
       id: `listing-${crypto.randomUUID()}`,
       title: String(formData.get("title")).trim(),
@@ -256,6 +285,7 @@ listingForm.addEventListener("submit", async (event) => {
       visual: "📦",
       color: "blue",
       photos,
+      coverPhotoIndex,
       createdAt: new Date().toISOString()
     };
     const updatedListings = [...listings, listing];

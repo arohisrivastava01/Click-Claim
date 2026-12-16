@@ -623,6 +623,11 @@ p {
   background: var(--color-surface);
 }
 
+.photo-preview__item--cover {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 2px rgb(230 168 50 / 22%);
+}
+
 .photo-preview__item img {
   display: block;
   width: 100%;
@@ -645,6 +650,22 @@ p {
   font-size: var(--font-size-xs);
   font-weight: 750;
   text-align: left;
+}
+
+.photo-preview__cover {
+  display: block;
+  margin: 0 var(--space-2) var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-blue);
+  font-size: var(--font-size-xs);
+  font-weight: 750;
+  text-align: left;
+}
+
+.photo-preview__item--cover .photo-preview__cover {
+  color: var(--color-navy);
 }
 
 .listing-card__cover {
