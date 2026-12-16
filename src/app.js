@@ -2,10 +2,12 @@ import { appendListing, loadListings, saveListings } from "./lib/storage.js";
 import { formatCurrency, formatDate } from "./lib/format.js";
 import { validateListingDraft } from "./lib/validation.js";
 import { matchesListingQuery } from "./lib/search.js";
+import { matchesPriceRange, validatePriceRange } from "./lib/price-filter.js";
 
 const logoImages = document.querySelectorAll('img[src="assets/cc-logo.png"]');
 const listingGrid = document.querySelector("[data-listing-grid]");
 const listingCount = document.querySelector("[data-listing-count]");
+const filterError = document.querySelector("[data-filter-error]");
 const searchForm = document.querySelector("[data-search-form]");
 const categoryQuickFilters = document.querySelector("[data-category-quick-filters]");
 const conditionQuickFilters = document.querySelector("[data-condition-quick-filters]");
@@ -129,11 +131,22 @@ function renderListings() {
   const query = String(formData.get("query") || "").trim().toLowerCase();
   const category = String(formData.get("category") || "");
   const condition = String(formData.get("condition") || "");
-  const filtered = listings.filter((listing) => {
+  const minPrice = String(formData.get("minPrice") || "");
+  const maxPrice = String(formData.get("maxPrice") || "");
+  const priceRangeError = validatePriceRange(minPrice, maxPrice);
+  const filtered = priceRangeError ? [] : listings.filter((listing) => {
     return matchesListingQuery(listing, query)
       && (!category || listing.category === category)
-      && (!condition || listing.condition === condition);
+      && (!condition || listing.condition === condition)
+      && matchesPriceRange(listing.price, minPrice, maxPrice);
   });
+
+  filterError.textContent = priceRangeError;
+  if (priceRangeError) {
+    listingCount.textContent = "Check price range";
+    listingGrid.innerHTML = `<p class="empty-state" role="alert">${escapeHtml(priceRangeError)}</p>`;
+    return;
+  }
 
   listingCount.textContent = `${filtered.length} ${filtered.length === 1 ? "item" : "items"} nearby`;
   listingGrid.innerHTML = filtered.length
