@@ -7,6 +7,7 @@ const logoImages = document.querySelectorAll('img[src="assets/cc-logo.png"]');
 const listingGrid = document.querySelector("[data-listing-grid]");
 const listingCount = document.querySelector("[data-listing-count]");
 const searchForm = document.querySelector("[data-search-form]");
+const categoryQuickFilters = document.querySelector("[data-category-quick-filters]");
 const listingDialog = document.querySelector("[data-listing-dialog]");
 const listingForm = document.querySelector("[data-listing-form]");
 const listingFormMessage = document.querySelector("[data-listing-form-message]");
@@ -138,6 +139,14 @@ function renderListings() {
     ? filtered.map(listingCard).join("")
     : '<p class="empty-state">No listings match those filters. Try another search.</p>';
   listingGrid.querySelectorAll('img[src="assets/cc-logo.png"]').forEach(registerLogoFallback);
+  updateCategoryQuickFilters();
+}
+
+function updateCategoryQuickFilters() {
+  const activeCategory = String(new FormData(searchForm).get("category") || "");
+  categoryQuickFilters.querySelectorAll("[data-category-filter]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.categoryFilter === activeCategory));
+  });
 }
 
 let selectedPhotos = [];
@@ -371,6 +380,20 @@ listingDialog.addEventListener("click", (event) => {
   if (event.target === listingDialog) {
     listingDialog.close();
   }
+});
+
+categoryQuickFilters.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) {
+    return;
+  }
+
+  const filterButton = event.target.closest("[data-category-filter]");
+  if (!filterButton) {
+    return;
+  }
+
+  searchForm.elements.namedItem("category").value = filterButton.dataset.categoryFilter;
+  renderListings();
 });
 
 listingForm.addEventListener("submit", async (event) => {
