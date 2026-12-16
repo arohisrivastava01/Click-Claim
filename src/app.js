@@ -10,10 +10,13 @@ const listingDialog = document.querySelector("[data-listing-dialog]");
 const listingForm = document.querySelector("[data-listing-form]");
 const listingFormMessage = document.querySelector("[data-listing-form-message]");
 const photoInput = document.querySelector("#listing-photos");
+const photoField = document.querySelector("[data-photo-field]");
 const photoPreview = document.querySelector("[data-photo-preview]");
 const listingSubmit = document.querySelector("[data-listing-submit]");
+const listingFormTitle = document.querySelector("#listing-form-title");
 let listings;
 let storageError;
+let editingListingId = null;
 
 try {
   listings = loadListings();
@@ -71,6 +74,9 @@ function listingCard(listing) {
   const imageContent = coverPhoto
     ? `<img class="listing-card__cover" src="${coverPhoto}" alt="" loading="lazy" decoding="async">`
     : `<span aria-hidden="true">${visual}</span>`;
+  const managementActions = listing.id.startsWith("listing-")
+    ? `<div class="listing-card__management"><button class="listing-manage-button" type="button" data-edit-listing="${escapeHtml(listing.id)}">Edit listing</button></div>`
+    : "";
 
   return `
     <article class="listing-card">
@@ -88,6 +94,7 @@ function listingCard(listing) {
           <strong>${formatCurrency(listing.price)}</strong>
           <span>${Number(listing.interests) || 0} interested</span>
         </div>
+        ${managementActions}
       </div>
     </article>
   `;
@@ -224,24 +231,70 @@ photoPreview.addEventListener("click", (event) => {
 });
 
 listingDialog.addEventListener("close", () => {
+  editingListingId = null;
   listingForm.reset();
   selectedPhotos = [];
   selectedCoverIndex = 0;
   clearPhotoPreviews();
+  photoField.hidden = false;
+  listingFormTitle.textContent = "Create a listing";
+  listingSubmit.textContent = "Create listing";
 });
 
 function showListingForm() {
+  editingListingId = null;
   listingForm.reset();
   listingFormMessage.textContent = "";
   selectedPhotos = [];
   selectedCoverIndex = 0;
   clearPhotoPreviews();
+  photoField.hidden = false;
+  listingFormTitle.textContent = "Create a listing";
+  listingSubmit.textContent = "Create listing";
+  listingDialog.showModal();
+  document.querySelector("#listing-title").focus();
+}
+
+function showEditListingForm(listingId) {
+  const listing = listings.find((item) => item.id === listingId);
+  if (!listing) {
+    return;
+  }
+
+  editingListingId = listing.id;
+  listingForm.reset();
+  listingForm.elements.namedItem("title").value = listing.title;
+  listingForm.elements.namedItem("category").value = listing.category;
+  listingForm.elements.namedItem("condition").value = listing.condition;
+  listingForm.elements.namedItem("price").value = String(listing.price);
+  listingForm.elements.namedItem("location").value = listing.location;
+  listingForm.elements.namedItem("description").value = listing.description;
+  listingForm.elements.namedItem("sellerName").value = listing.seller.name;
+  listingForm.elements.namedItem("sellerEmail").value = listing.seller.contact || "";
+  listingFormMessage.textContent = "";
+  selectedPhotos = [];
+  selectedCoverIndex = 0;
+  clearPhotoPreviews();
+  photoField.hidden = true;
+  listingFormTitle.textContent = "Edit listing";
+  listingSubmit.textContent = "Save changes";
   listingDialog.showModal();
   document.querySelector("#listing-title").focus();
 }
 
 document.querySelectorAll('[data-action="start-listing"]').forEach((button) => {
   button.addEventListener("click", showListingForm);
+});
+
+listingGrid.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) {
+    return;
+  }
+
+  const editButton = event.target.closest("[data-edit-listing]");
+  if (editButton) {
+    showEditListingForm(editButton.dataset.editListing);
+  }
 });
 
 document.querySelectorAll('[data-action="close-listing"]').forEach((button) => {
@@ -279,32 +332,42 @@ listingForm.addEventListener("submit", async (event) => {
 
   const photosToSave = [...selectedPhotos];
   const coverPhotoIndex = selectedCoverIndex;
+  const listingBeingEdited = editingListingId
+    ? listings.find((item) => item.id === editingListingId)
+    : null;
   listingSubmit.disabled = true;
   listingFormMessage.textContent = "";
   try {
     const photos = await Promise.all(photosToSave.map(readPhotoAsDataUrl));
     const listing = {
-      id: `listing-${crypto.randomUUID()}`,
+      ...(listingBeingEdited || {}),
+      id: listingBeingEdited ? listingBeingEdited.id : `listing-${crypto.randomUUID()}`,
       title: draft.title,
       category: draft.category,
       condition: draft.condition,
       price: Number(draft.price),
-      negotiable: false,
+      negotiable: listingBeingEdited ? listingBeingEdited.negotiable : false,
       location: draft.location,
       description: draft.description,
       seller: {
         name: draft.sellerName,
         contact: String(formData.get("sellerEmail") || "").trim()
       },
-      status: "Available",
-      interests: 0,
-      visual: "📦",
-      color: "blue",
-      photos,
-      coverPhotoIndex,
-      createdAt: new Date().toISOString()
+      status: listingBeingEdited ? listingBeingEdited.status : "Available",
+      interests: listingBeingEdited ? listingBeingEdited.interests : 0,
+      visual: listingBeingEdited ? listingBeingEdited.visual : "📦",
+      color: listingBeingEdited ? listingBeingEdited.color : "blue",
+      photos: listingBeingEdited ? listingBeingEdited.photos : photos,
+      coverPhotoIndex: listingBeingEdited ? listingBeingEdited.coverPhotoIndex : coverPhotoIndex,
+      createdAt: listingBeingEdited ? listingBeingEdited.createdAt : new Date().toISOString()
     };
-    listings = appendListing(listings, listing);
+    if (listingBeingEdited) {
+      const updatedListings = listings.map((item) => item.id === listing.id ? listing : item);
+      saveListings(updatedListings);
+      listings = updatedListings;
+    } else {
+      listings = appendListing(listings, listing);
+    }
     searchForm.reset();
     renderListings();
     listingDialog.close();

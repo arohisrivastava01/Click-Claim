@@ -493,6 +493,22 @@ p {
   font-size: var(--font-size-xs);
 }
 
+.listing-card__management {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-3);
+}
+
+.listing-manage-button {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-white);
+  color: var(--color-blue);
+  font-size: var(--font-size-xs);
+  font-weight: 750;
+}
+
 .empty-state {
   grid-column: 1 / -1;
   margin: 0;
@@ -573,6 +589,10 @@ p {
 
 .form-field--wide {
   grid-column: 1 / -1;
+}
+
+.form-field[hidden] {
+  display: none;
 }
 
 .form-field > span {
