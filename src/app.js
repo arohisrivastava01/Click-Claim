@@ -11,7 +11,14 @@ import { matchesListingQuery } from "./lib/search.js";
 import { matchesPriceRange, validatePriceRange } from "./lib/price-filter.js";
 import { sortListings } from "./lib/listing-sort.js";
 import { getListingInterestCount } from "./lib/interests.js";
-import { acceptOffer, createOffer, loadOffers, quickOfferAmount, validateOfferDraft } from "./lib/offers.js";
+import {
+  acceptOffer,
+  createOffer,
+  loadOffers,
+  quickOfferAmount,
+  rejectOffer,
+  validateOfferDraft
+} from "./lib/offers.js";
 
 const logoImages = document.querySelectorAll('img[src="assets/cc-logo.png"]');
 const listingGrid = document.querySelector("[data-listing-grid]");
@@ -327,7 +334,10 @@ function renderOfferTracker() {
     const statusClass = escapeHtml(String(offer.status).toLowerCase());
     const message = offer.message ? `<p>${escapeHtml(offer.message)}</p>` : "";
     const responseActions = offer.status === "Pending"
-      ? `<div class="offer-response-actions"><button class="button button--primary" type="button" data-accept-offer="${escapeHtml(offer.id)}">Accept offer</button></div>`
+      ? `<div class="offer-response-actions">
+          <button class="button button--primary" type="button" data-accept-offer="${escapeHtml(offer.id)}">Accept offer</button>
+          <button class="button button--outline" type="button" data-reject-offer="${escapeHtml(offer.id)}">Reject</button>
+        </div>`
       : "";
     return `
       <article class="offer-tracker-card">
@@ -356,16 +366,23 @@ offersTracker.addEventListener("click", (event) => {
   }
 
   const acceptButton = event.target.closest("[data-accept-offer]");
-  if (!acceptButton) {
+  const rejectButton = event.target.closest("[data-reject-offer]");
+  if (!acceptButton && !rejectButton) {
     return;
   }
 
   try {
-    const result = acceptOffer(acceptButton.dataset.acceptOffer);
-    listings = result.listings;
-    renderListings();
-    renderOfferTracker();
-    offerActionFeedback.textContent = `Offer accepted at ${formatCurrency(result.offer.amount)}. The listing is reserved.`;
+    if (acceptButton) {
+      const result = acceptOffer(acceptButton.dataset.acceptOffer);
+      listings = result.listings;
+      renderListings();
+      renderOfferTracker();
+      offerActionFeedback.textContent = `Offer accepted at ${formatCurrency(result.offer.amount)}. The listing is reserved.`;
+    } else {
+      const rejectedOffer = rejectOffer(rejectButton.dataset.rejectOffer);
+      renderOfferTracker();
+      offerActionFeedback.textContent = `The ${formatCurrency(rejectedOffer.amount)} offer was rejected.`;
+    }
   } catch (error) {
     console.error(error);
     offerActionFeedback.textContent = error.message;

@@ -114,3 +114,16 @@ export function acceptOffer(offerId) {
 
   return { offer: updatedOffer, listing: updatedListing, listings: updatedListings, offers: updatedOffers };
 }
+
+export function rejectOffer(offerId) {
+  const offers = loadOffers();
+  const offer = offers.find((item) => item.id === offerId);
+  if (!offer || offer.status !== "Pending") {
+    throw new Error("This offer is no longer pending.");
+  }
+
+  const rejectedOffer = { ...offer, status: "Rejected", decidedAt: new Date().toISOString() };
+  const updatedOffers = offers.map((item) => item.id === offerId ? rejectedOffer : item);
+  saveOffers(updatedOffers);
+  return rejectedOffer;
+}

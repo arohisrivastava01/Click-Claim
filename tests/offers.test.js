@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { acceptOffer, createOffer, quickOfferAmount, validateOfferDraft } from "../src/lib/offers.js";
+import {
+  acceptOffer,
+  createOffer,
+  quickOfferAmount,
+  rejectOffer,
+  validateOfferDraft
+} from "../src/lib/offers.js";
 
 test("validates positive whole-number offers and optional messages", () => {
   assert.equal(validateOfferDraft("1200", ""), "");
@@ -54,6 +60,30 @@ test("persists an offer with buyer, listing, amount, message, and pending status
         assert.equal(accepted.listing.status, "Reserved");
         assert.equal(accepted.listing.agreedPrice, 1200);
         assert.equal(JSON.parse(values.get("click-claim:listings:v1"))[0].status, "Reserved");
+      } finally {
+        delete globalThis.window;
+      }
+    });
+
+    test("rejecting an offer records the rejection without changing the listing", () => {
+      const values = new Map([["click-claim:listings:v1", JSON.stringify([
+        { id: "item-1", title: "Bed", status: "Available", price: 1500 }
+      ])]]);
+      globalThis.window = {
+        localStorage: {
+          getItem: (key) => values.get(key) || null,
+          setItem: (key, value) => values.set(key, value)
+        },
+        crypto: { randomUUID: () => "reject-id" }
+      };
+
+      try {
+        const offer = createOffer({ listingId: "item-1", buyerId: "buyer-1", amount: 1200, message: "" });
+        const rejected = rejectOffer(offer.id);
+
+        assert.equal(rejected.status, "Rejected");
+        assert.equal(JSON.parse(values.get("click-claim:offers:v1"))[0].status, "Rejected");
+        assert.equal(JSON.parse(values.get("click-claim:listings:v1"))[0].status, "Available");
       } finally {
         delete globalThis.window;
       }
