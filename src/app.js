@@ -1,5 +1,6 @@
 import { loadListings, saveListings } from "./lib/storage.js";
 import { formatCurrency, formatDate } from "./lib/format.js";
+import { validateListingDraft } from "./lib/validation.js";
 
 const logoImages = document.querySelectorAll('img[src="assets/click-and-claim-logo.png"]');
 const listingGrid = document.querySelector("[data-listing-grid]");
@@ -261,6 +262,21 @@ listingForm.addEventListener("submit", async (event) => {
   }
 
   const formData = new FormData(listingForm);
+  const draft = {
+    title: String(formData.get("title")).trim(),
+    category: String(formData.get("category")),
+    condition: String(formData.get("condition")),
+    price: formData.get("price"),
+    location: String(formData.get("location")).trim(),
+    description: String(formData.get("description")).trim(),
+    sellerName: String(formData.get("sellerName")).trim()
+  };
+  const validationErrors = validateListingDraft(draft, selectedPhotos);
+  if (validationErrors.length > 0) {
+    listingFormMessage.textContent = validationErrors.join(" ");
+    return;
+  }
+
   const photosToSave = [...selectedPhotos];
   const coverPhotoIndex = selectedCoverIndex;
   listingSubmit.disabled = true;
@@ -269,15 +285,15 @@ listingForm.addEventListener("submit", async (event) => {
     const photos = await Promise.all(photosToSave.map(readPhotoAsDataUrl));
     const listing = {
       id: `listing-${crypto.randomUUID()}`,
-      title: String(formData.get("title")).trim(),
-      category: String(formData.get("category")),
-      condition: String(formData.get("condition")),
-      price: Number(formData.get("price")),
+      title: draft.title,
+      category: draft.category,
+      condition: draft.condition,
+      price: Number(draft.price),
       negotiable: false,
-      location: String(formData.get("location")).trim(),
-      description: String(formData.get("description")).trim(),
+      location: draft.location,
+      description: draft.description,
       seller: {
-        name: String(formData.get("sellerName")).trim(),
+        name: draft.sellerName,
         contact: String(formData.get("sellerEmail") || "").trim()
       },
       status: "Available",
