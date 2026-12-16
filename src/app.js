@@ -1,0 +1,72 @@
+import { seedListings } from "./data/seed.js";
+
+const listingGrid = document.querySelector("[data-listing-grid]");
+const listingCount = document.querySelector("[data-listing-count]");
+const searchForm = document.querySelector("[data-search-form]");
+const currency = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 0
+});
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
+function listingCard(listing) {
+  const title = escapeHtml(listing.title);
+  const category = escapeHtml(listing.category);
+  const condition = escapeHtml(listing.condition);
+  const seller = escapeHtml(listing.seller.name);
+  const location = escapeHtml(listing.location);
+  const visual = escapeHtml(listing.visual);
+  const statusClass = listing.status.toLowerCase();
+
+  return `
+    <article class="listing-card">
+      <div class="listing-card__image listing-card__image--${escapeHtml(listing.color)}" role="img" aria-label="${title} listing image">
+        <span aria-hidden="true">${visual}</span>
+        <span class="status-badge status-badge--${escapeHtml(statusClass)}">${escapeHtml(listing.status)}</span>
+        <button class="save-button" type="button" aria-label="Save ${title}" title="Save listing">♡</button>
+      </div>
+      <div class="listing-card__body">
+        <div class="listing-card__meta"><span>${category}</span><span>${condition}</span></div>
+        <h3>${title}</h3>
+        <p class="listing-card__seller">${seller} <span>·</span> ${location}</p>
+        <div class="listing-card__footer">
+          <strong>${currency.format(listing.price)}</strong>
+          <span>${Number(listing.interests) || 0} interested</span>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function renderListings() {
+  const formData = new FormData(searchForm);
+  const query = String(formData.get("query") || "").trim().toLowerCase();
+  const category = String(formData.get("category") || "");
+  const condition = String(formData.get("condition") || "");
+  const filtered = seedListings.filter((listing) => {
+    const searchable = `${listing.title} ${listing.description} ${listing.location} ${listing.category}`.toLowerCase();
+    return (!query || searchable.includes(query))
+      && (!category || listing.category === category)
+      && (!condition || listing.condition === condition);
+  });
+
+  listingCount.textContent = `${filtered.length} ${filtered.length === 1 ? "item" : "items"} nearby`;
+  listingGrid.innerHTML = filtered.length
+    ? filtered.map(listingCard).join("")
+    : '<p class="empty-state">No listings match those filters. Try another search.</p>';
+}
+
+searchForm.addEventListener("input", renderListings);
+searchForm.addEventListener("change", renderListings);
+searchForm.addEventListener("reset", () => requestAnimationFrame(renderListings));
+renderListings();

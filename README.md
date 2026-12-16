@@ -8,7 +8,7 @@ The app looks for the official logo at `assets/click-and-claim-logo.png`. That i
 
 ## Run locally
 
-This is a dependency-free web app. Open `index.html` in a modern browser, or serve the project root with any static file server. Persistent demo data is stored in the browser's local storage.
+This is a dependency-free web app. Serve the project root with a static file server (ES modules are not supported from a `file://` URL). For example, run `python -m http.server 8000` and open `http://localhost:8000`. Persistent demo data is stored in the browser's local storage.
 
 ## Development roadmap
 

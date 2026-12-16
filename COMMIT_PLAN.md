@@ -113,7 +113,7 @@ git add styles/tokens.css
 git commit -m "style: add Click & Claim theme tokens"
 git add styles/app.css
 git commit -m "style: build responsive marketplace base layout"
-git add src/data/seed.js src/app.js
+git add src/data/seed.js src/app.js styles/app.css README.md COMMIT_PLAN.md
 git commit -m "feat: add categorized marketplace demo listings"
 git add src/lib/storage.js src/app.js
 git commit -m "feat: persist marketplace listings in local storage"
