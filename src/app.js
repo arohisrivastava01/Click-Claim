@@ -137,10 +137,22 @@ function renderPhotoPreviews() {
     image.alt = `Preview of selected photo ${index + 1}`;
     const caption = document.createElement("figcaption");
     caption.textContent = `Photo ${index + 1}`;
-    figure.append(image, caption);
+    const removeButton = document.createElement("button");
+    removeButton.className = "photo-preview__remove";
+    removeButton.type = "button";
+    removeButton.dataset.removePhoto = String(index);
+    removeButton.setAttribute("aria-label", `Remove photo ${index + 1}`);
+    removeButton.textContent = "Remove";
+    figure.append(image, caption, removeButton);
     photoPreview.append(figure);
   });
   photoPreview.hidden = selectedPhotos.length === 0;
+}
+
+function updatePhotoInput() {
+  const transfer = new DataTransfer();
+  selectedPhotos.forEach((file) => transfer.items.add(file));
+  photoInput.files = transfer.files;
 }
 
 function readPhotoAsDataUrl(file) {
@@ -162,6 +174,26 @@ function readPhotoAsDataUrl(file) {
 
 photoInput.addEventListener("change", () => {
   selectedPhotos = Array.from(photoInput.files);
+  renderPhotoPreviews();
+});
+
+photoPreview.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) {
+    return;
+  }
+
+  const removeButton = event.target.closest("[data-remove-photo]");
+  if (!removeButton) {
+    return;
+  }
+
+  const index = Number(removeButton.dataset.removePhoto);
+  if (!Number.isInteger(index) || index < 0 || index >= selectedPhotos.length) {
+    return;
+  }
+
+  selectedPhotos.splice(index, 1);
+  updatePhotoInput();
   renderPhotoPreviews();
 });
 

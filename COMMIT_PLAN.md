@@ -138,3 +138,22 @@ git commit -m "feat: add seller listing form"
 git add index.html src/app.js styles/app.css
 git commit -m "feat: add multi-photo listing uploads"
 ```
+
+## Batch 3 — Commits #13–#18
+
+Run each pair separately. Do not push this batch until it has been reviewed.
+
+```powershell
+git add src/app.js styles/app.css COMMIT_PLAN.md
+git commit -m "feat: support removing listing photos"
+git add src/app.js styles/app.css
+git commit -m "feat: allow sellers to choose a cover photo"
+git add src/app.js src/lib/validation.js tests/listing-validation.test.js
+git commit -m "feat: validate seller listing details"
+git add src/app.js src/lib/storage.js tests/storage.test.js
+git commit -m "feat: save new marketplace listings"
+git add index.html src/app.js styles/app.css
+git commit -m "feat: edit listing details and asking price"
+git add src/app.js styles/app.css
+git commit -m "feat: update listing availability status"
+```
