@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { appendListing, getOrCreateBuyerId, loadListings, saveListings } from "../src/lib/storage.js";
+import {
+  appendListing,
+  getOrCreateBuyerId,
+  getOrCreateConversation,
+  loadConversations,
+  loadListings,
+  saveListings
+} from "../src/lib/storage.js";
 
 let storage;
 
@@ -64,6 +71,19 @@ test("creates a stable local buyer id", () => {
 
   assert.equal(firstId, "buyer-stable-id");
   assert.equal(secondId, firstId);
+});
+
+test("creates and reuses a listing-and-buyer conversation", () => {
+  globalThis.window.crypto = { randomUUID: () => "thread-id" };
+
+  const first = getOrCreateConversation("item-1", "buyer-1", "Seller");
+  const reused = getOrCreateConversation("item-1", "buyer-1", "Seller");
+  const conversations = loadConversations();
+
+  assert.equal(first.id, "conversation-thread-id");
+  assert.equal(reused.id, first.id);
+  assert.equal(conversations.length, 1);
+  assert.deepEqual(conversations[0].messages, []);
 });
 
 test("reports malformed saved JSON instead of silently resetting it", () => {

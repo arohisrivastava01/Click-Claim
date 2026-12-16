@@ -1,4 +1,10 @@
-import { appendListing, getOrCreateBuyerId, loadListings, saveListings } from "./lib/storage.js";
+import {
+  appendListing,
+  getOrCreateBuyerId,
+  getOrCreateConversation,
+  loadListings,
+  saveListings
+} from "./lib/storage.js";
 import { formatCurrency, formatDate } from "./lib/format.js";
 import { validateListingDraft } from "./lib/validation.js";
 import { matchesListingQuery } from "./lib/search.js";
@@ -23,6 +29,8 @@ const listingSubmit = document.querySelector("[data-listing-submit]");
 const listingFormTitle = document.querySelector("#listing-form-title");
 const detailDialog = document.querySelector("[data-detail-dialog]");
 const detailContent = document.querySelector("[data-detail-content]");
+const conversationDialog = document.querySelector("[data-conversation-dialog]");
+const conversationContent = document.querySelector("[data-conversation-content]");
 let listings;
 let storageError;
 let editingListingId = null;
@@ -49,6 +57,12 @@ function showBrandFallback(image) {
     return;
   }
 
+  const conversationButton = event.target.closest("[data-open-conversation]");
+  if (conversationButton) {
+    openConversationForListing(conversationButton.dataset.openConversation);
+    return;
+  }
+
   image.dataset.logoFallback = "shown";
   image.hidden = true;
   const fallback = document.createElement("span");
@@ -62,6 +76,48 @@ function registerLogoFallback(image) {
   image.addEventListener("error", () => showBrandFallback(image), { once: true });
   if (image.complete && image.naturalWidth === 0) {
     showBrandFallback(image);
+  }
+}
+
+function openConversationForListing(listingId) {
+  const listing = listings.find((item) => item.id === listingId);
+  if (!listing) {
+    return;
+  }
+
+  try {
+    const buyerId = getOrCreateBuyerId();
+    const conversation = getOrCreateConversation(listing.id, buyerId, listing.seller.name);
+    const title = escapeHtml(listing.title);
+    const sellerName = escapeHtml(listing.seller.name);
+    const messages = conversation.messages.length > 0
+      ? conversation.messages.map((message) => `
+          <article class="conversation-message${message.senderId === buyerId ? " conversation-message--buyer" : ""}">
+            <p>${escapeHtml(message.text)}</p>
+            <small>${escapeHtml(message.senderId === buyerId ? "You" : sellerName)} · ${formatDate(message.createdAt)}</small>
+          </article>
+        `).join("")
+      : `<p class="conversation-empty">This conversation is ready. Ask ${sellerName} about “${title}” and arrange a pickup.</p>`;
+
+    conversationContent.innerHTML = `
+      <p class="eyebrow">Buyer and seller thread</p>
+      <h2 id="conversation-title">About ${title}</h2>
+      <p class="conversation-subtitle">With ${sellerName}</p>
+      <div class="conversation-messages" data-thread-messages role="log" aria-live="polite" aria-relevant="additions">${messages}</div>
+      <p class="conversation-note">Keep personal details private and agree on a safe public meetup.</p>
+      <div class="conversation-brand">
+        <img src="assets/cc-logo.png" alt="Click & Claim C&C logo">
+        <span>Click &amp; Claim</span>
+      </div>
+    `;
+    conversationContent.querySelectorAll('img[src="assets/cc-logo.png"]').forEach(registerLogoFallback);
+    conversationDialog.showModal();
+  } catch (error) {
+    console.error(error);
+    const feedback = detailContent.querySelector("[data-interest-feedback]");
+    if (feedback) {
+      feedback.textContent = error.message;
+    }
   }
 }
 
@@ -258,6 +314,7 @@ function showListingDetail(listingId) {
         <p class="detail-description">${escapeHtml(listing.description)}</p>
         <div class="detail-interest" data-detail-interest>
           <button class="button button--primary" type="button" data-show-interest="${escapeHtml(listing.id)}"${alreadyInterested || buyerIdError ? " disabled" : ""}>${alreadyInterested ? "Interest shown" : "Show Interest"}</button>
+          <button class="button button--outline" type="button" data-open-conversation="${escapeHtml(listing.id)}"${alreadyInterested ? "" : " hidden"}>Open conversation</button>
           <span data-detail-interest-count aria-live="polite">${interestCount} interested</span>
           <p data-interest-feedback role="status" aria-live="polite">${escapeHtml(buyerIdError || (alreadyInterested ? "Your interest has been recorded." : ""))}</p>
         </div>
@@ -350,6 +407,8 @@ function recordInterest(listingId) {
     button.disabled = true;
     button.textContent = "Interest shown";
     feedback.textContent = "Your interest has been recorded for this item.";
+    detailContent.querySelector("[data-open-conversation]").hidden = false;
+    openConversationForListing(listingId);
   } catch (error) {
     console.error(error);
     feedback.textContent = error.message;
@@ -573,6 +632,12 @@ listingGrid.addEventListener("click", (event) => {
     console.error(error);
     storageError = error;
     renderListings();
+  }
+});
+
+conversationDialog.addEventListener("click", (event) => {
+  if (event.target === conversationDialog || event.target.closest("[data-close-conversation]")) {
+    conversationDialog.close();
   }
 });
 
