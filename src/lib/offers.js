@@ -1,3 +1,5 @@
+import { loadListings, saveListings } from "./storage.js";
+
 const OFFERS_KEY = "click-claim:offers:v1";
 const QUICK_OFFER_PERCENTAGES = [80, 85, 90];
 
@@ -78,4 +80,37 @@ export function createOffer({ listingId, buyerId, amount, message }) {
   };
   saveOffers([...loadOffers(), offer]);
   return offer;
+}
+
+export function acceptOffer(offerId) {
+  const offers = loadOffers();
+  const offer = offers.find((item) => item.id === offerId);
+  if (!offer || offer.status !== "Pending") {
+    throw new Error("This offer is no longer pending.");
+  }
+
+  const listings = loadListings();
+  const listing = listings.find((item) => item.id === offer.listingId);
+  if (!listing) {
+    throw new Error("The listing for this offer could not be found.");
+  }
+
+  const updatedOffer = { ...offer, status: "Accepted", decidedAt: new Date().toISOString() };
+  const updatedListing = { ...listing, status: "Reserved", agreedPrice: offer.amount };
+  const updatedOffers = offers.map((item) => item.id === offerId ? updatedOffer : item);
+  const updatedListings = listings.map((item) => item.id === listing.id ? updatedListing : item);
+
+  saveListings(updatedListings);
+  try {
+    saveOffers(updatedOffers);
+  } catch (error) {
+    try {
+      saveListings(listings);
+    } catch (restoreError) {
+      throw new Error(`Offer acceptance failed (${error.message}) and the listing could not be restored (${restoreError.message}).`);
+    }
+    throw error;
+  }
+
+  return { offer: updatedOffer, listing: updatedListing, listings: updatedListings, offers: updatedOffers };
 }
