@@ -124,7 +124,14 @@ function listingCard(listing) {
 function renderListings() {
   if (storageError) {
     listingCount.textContent = "Marketplace unavailable";
-    listingGrid.innerHTML = `<p class="empty-state" role="alert">${escapeHtml(storageError.message)}</p>`;
+    filterError.textContent = "";
+    listingGrid.innerHTML = `
+      <div class="empty-state" role="alert">
+        <p>${escapeHtml(storageError.message)}</p>
+        <p>Check this site's browser storage, then try loading the marketplace again.</p>
+        <button class="button button--outline" type="button" data-retry-marketplace>Reload marketplace</button>
+      </div>
+    `;
     return;
   }
 
@@ -146,15 +153,34 @@ function renderListings() {
   filterError.textContent = priceRangeError;
   if (priceRangeError) {
     listingCount.textContent = "Check price range";
-    listingGrid.innerHTML = `<p class="empty-state" role="alert">${escapeHtml(priceRangeError)}</p>`;
+    listingGrid.innerHTML = `
+      <div class="empty-state" role="alert">
+        <p>${escapeHtml(priceRangeError)}</p>
+        <button class="button button--outline" type="button" data-clear-price-range>Clear price range</button>
+      </div>
+    `;
     return;
   }
 
   listingCount.textContent = `${filtered.length} ${filtered.length === 1 ? "item" : "items"} nearby`;
   const sortedListings = sortListings(filtered, sortBy);
-  listingGrid.innerHTML = sortedListings.length
-    ? sortedListings.map(listingCard).join("")
-    : '<p class="empty-state">No listings match those filters. Try another search.</p>';
+  if (sortedListings.length) {
+    listingGrid.innerHTML = sortedListings.map(listingCard).join("");
+  } else if (listings.length === 0) {
+    listingGrid.innerHTML = `
+      <div class="empty-state" role="status">
+        <p>No listings yet. Add the first item to the marketplace.</p>
+        <button class="button button--gold" type="button" data-action="start-listing">Create a listing</button>
+      </div>
+    `;
+  } else {
+    listingGrid.innerHTML = `
+      <div class="empty-state" role="status">
+        <p>No listings match those filters. Try another search or clear the filters.</p>
+        <button class="button button--outline" type="button" data-clear-filters>Clear filters</button>
+      </div>
+    `;
+  }
   listingGrid.querySelectorAll('img[src="assets/cc-logo.png"]').forEach(registerLogoFallback);
   updateCategoryQuickFilters();
   updateConditionQuickFilters();
@@ -339,6 +365,25 @@ document.querySelectorAll('[data-action="start-listing"]').forEach((button) => {
 
 listingGrid.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) {
+    return;
+  }
+
+  if (event.target.closest("[data-clear-filters]")) {
+    searchForm.reset();
+    return;
+  }
+  if (event.target.closest("[data-clear-price-range]")) {
+    searchForm.elements.namedItem("minPrice").value = "";
+    searchForm.elements.namedItem("maxPrice").value = "";
+    renderListings();
+    return;
+  }
+  if (event.target.closest("[data-retry-marketplace]")) {
+    window.location.reload();
+    return;
+  }
+  if (event.target.closest('[data-action="start-listing"]')) {
+    showListingForm();
     return;
   }
 

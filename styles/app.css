@@ -615,12 +615,23 @@ p {
 
 .empty-state {
   grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
   margin: 0;
   padding: var(--space-7) var(--space-4);
   border: 1px dashed #b9c9d9;
   border-radius: var(--radius-md);
   color: var(--color-muted);
   text-align: center;
+}
+
+.empty-state p {
+  margin: 0;
+}
+
+.empty-state .button {
+  margin-top: var(--space-2);
 }
 
 .listing-dialog {
