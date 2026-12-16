@@ -11,7 +11,7 @@ import { matchesListingQuery } from "./lib/search.js";
 import { matchesPriceRange, validatePriceRange } from "./lib/price-filter.js";
 import { sortListings } from "./lib/listing-sort.js";
 import { getListingInterestCount } from "./lib/interests.js";
-import { createOffer, quickOfferAmount, validateOfferDraft } from "./lib/offers.js";
+import { createOffer, loadOffers, quickOfferAmount, validateOfferDraft } from "./lib/offers.js";
 
 const logoImages = document.querySelectorAll('img[src="assets/cc-logo.png"]');
 const listingGrid = document.querySelector("[data-listing-grid]");
@@ -32,6 +32,8 @@ const detailDialog = document.querySelector("[data-detail-dialog]");
 const detailContent = document.querySelector("[data-detail-content]");
 const conversationDialog = document.querySelector("[data-conversation-dialog]");
 const conversationContent = document.querySelector("[data-conversation-content]");
+const offersTracker = document.querySelector("[data-offers-tracker]");
+const offerCount = document.querySelector("[data-offer-count]");
 let listings;
 let storageError;
 let editingListingId = null;
@@ -252,6 +254,7 @@ function renderListings() {
         message
       });
       feedback.textContent = `Your ${formatCurrency(offer.amount)} offer was sent.`;
+      renderOfferTracker();
       form.reset();
       form.hidden = true;
       detailContent.querySelector("[data-toggle-offer]").hidden = false;
@@ -295,6 +298,51 @@ function renderListings() {
   listingGrid.querySelectorAll('img[src="assets/cc-logo.png"]').forEach(registerLogoFallback);
   updateCategoryQuickFilters();
   updateConditionQuickFilters();
+}
+
+function renderOfferTracker() {
+  let offers;
+  try {
+    offers = loadOffers();
+  } catch (error) {
+    console.error(error);
+    offerCount.textContent = "Offers unavailable";
+    offersTracker.innerHTML = `<p class="empty-state" role="alert">${escapeHtml(error.message)}</p>`;
+    return;
+  }
+
+  offerCount.textContent = `${offers.length} ${offers.length === 1 ? "offer" : "offers"}`;
+  if (offers.length === 0) {
+    offersTracker.innerHTML = '<p class="empty-state">Offers you make will appear here.</p>';
+    return;
+  }
+
+  offersTracker.innerHTML = offers.slice().reverse().map((offer) => {
+    const listing = Array.isArray(listings)
+      ? listings.find((item) => item.id === offer.listingId)
+      : null;
+    const title = listing ? escapeHtml(listing.title) : "Item no longer available";
+    const sellerName = listing ? escapeHtml(listing.seller.name) : "Seller";
+    const statusClass = escapeHtml(String(offer.status).toLowerCase());
+    const message = offer.message ? `<p>${escapeHtml(offer.message)}</p>` : "";
+    return `
+      <article class="offer-tracker-card">
+        <div class="offer-tracker-card__heading">
+          <div>
+            <p class="eyebrow">${sellerName}</p>
+            <h3>${title}</h3>
+          </div>
+          <span class="offer-status offer-status--${statusClass}">${escapeHtml(offer.status)}</span>
+        </div>
+        <div class="offer-tracker-card__prices">
+          <span>Your offer</span><strong>${formatCurrency(offer.amount)}</strong>
+          ${listing ? `<span>Asking price</span><span>${formatCurrency(listing.price)}</span>` : ""}
+        </div>
+        ${message}
+        <p class="offer-tracker-card__date">Sent ${formatDate(offer.createdAt)}</p>
+      </article>
+    `;
+  }).join("");
 }
 
 function updateCategoryQuickFilters() {
@@ -493,6 +541,7 @@ function recordInterest(listingId) {
     saveListings(updatedListings);
     listings = updatedListings;
     renderListings();
+    renderOfferTracker();
 
     detailContent.querySelector("[data-detail-interest-count]").textContent = `${getListingInterestCount(updatedListing)} interested`;
     const button = detailContent.querySelector("[data-show-interest]");
