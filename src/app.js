@@ -1,4 +1,4 @@
-import { seedListings } from "./data/seed.js";
+import { loadListings } from "./lib/storage.js";
 
 const listingGrid = document.querySelector("[data-listing-grid]");
 const listingCount = document.querySelector("[data-listing-count]");
@@ -8,6 +8,15 @@ const currency = new Intl.NumberFormat("en-IN", {
   currency: "INR",
   maximumFractionDigits: 0
 });
+let listings;
+let storageError;
+
+try {
+  listings = loadListings();
+} catch (error) {
+  storageError = error;
+  console.error(error);
+}
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -49,11 +58,17 @@ function listingCard(listing) {
 }
 
 function renderListings() {
+  if (storageError) {
+    listingCount.textContent = "Marketplace unavailable";
+    listingGrid.innerHTML = `<p class="empty-state" role="alert">${escapeHtml(storageError.message)}</p>`;
+    return;
+  }
+
   const formData = new FormData(searchForm);
   const query = String(formData.get("query") || "").trim().toLowerCase();
   const category = String(formData.get("category") || "");
   const condition = String(formData.get("condition") || "");
-  const filtered = seedListings.filter((listing) => {
+  const filtered = listings.filter((listing) => {
     const searchable = `${listing.title} ${listing.description} ${listing.location} ${listing.category}`.toLowerCase();
     return (!query || searchable.includes(query))
       && (!category || listing.category === category)
