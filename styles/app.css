@@ -72,8 +72,8 @@ button {
 }
 
 .brand__logo {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 3.2rem;
+  height: 1.9rem;
   object-fit: contain;
 }
 
@@ -515,6 +515,12 @@ p {
   font-size: var(--font-size-lg);
 }
 
+.listing-card__brand-logo {
+  width: 2.6rem;
+  height: 1.5rem;
+  object-fit: contain;
+}
+
 .listing-card__footer > span {
   color: var(--color-muted);
   font-size: var(--font-size-xs);
@@ -794,8 +800,8 @@ p {
 }
 
 .brand--footer .brand__logo {
-  width: 2rem;
-  height: 2rem;
+  width: 2.7rem;
+  height: 1.6rem;
 }
 
 .brand--footer .brand-mark-fallback {

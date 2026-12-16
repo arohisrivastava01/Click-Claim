@@ -2,7 +2,7 @@ import { appendListing, loadListings, saveListings } from "./lib/storage.js";
 import { formatCurrency, formatDate } from "./lib/format.js";
 import { validateListingDraft } from "./lib/validation.js";
 
-const logoImages = document.querySelectorAll('img[src="assets/click-and-claim-logo.png"]');
+const logoImages = document.querySelectorAll('img[src="assets/cc-logo.png"]');
 const listingGrid = document.querySelector("[data-listing-grid]");
 const listingCount = document.querySelector("[data-listing-count]");
 const searchForm = document.querySelector("[data-search-form]");
@@ -49,12 +49,14 @@ function showBrandFallback(image) {
   image.insertAdjacentElement("afterend", fallback);
 }
 
-logoImages.forEach((image) => {
+function registerLogoFallback(image) {
   image.addEventListener("error", () => showBrandFallback(image), { once: true });
   if (image.complete && image.naturalWidth === 0) {
     showBrandFallback(image);
   }
-});
+}
+
+logoImages.forEach(registerLogoFallback);
 
 function listingCard(listing) {
   const title = escapeHtml(listing.title);
@@ -104,6 +106,7 @@ function listingCard(listing) {
         <p class="listing-card__date">Listed ${formatDate(listing.createdAt)}</p>
         <div class="listing-card__footer">
           <strong>${formatCurrency(listing.price)}</strong>
+          <img class="listing-card__brand-logo" src="assets/cc-logo.png" alt="Click & Claim C&C logo" loading="lazy">
           <span>${Number(listing.interests) || 0} interested</span>
         </div>
         ${managementActions}
@@ -134,6 +137,7 @@ function renderListings() {
   listingGrid.innerHTML = filtered.length
     ? filtered.map(listingCard).join("")
     : '<p class="empty-state">No listings match those filters. Try another search.</p>';
+  listingGrid.querySelectorAll('img[src="assets/cc-logo.png"]').forEach(registerLogoFallback);
 }
 
 let selectedPhotos = [];

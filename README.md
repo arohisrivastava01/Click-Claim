@@ -4,9 +4,9 @@ A neighborhood Buy & Sell Marketplace for discovering local items, making offers
 
 ## Brand logo
 
-The app looks for the official logo at `assets/click-and-claim-logo.png`. That image was not present when this scaffold was created. To use the supplied brand mark, create the `assets` folder if needed and save the logo there with that exact filename. The same image path is used for the browser favicon, navigation brand, and hero brand panel. Keep a transparent PNG or SVG-exported PNG for best results on both light and navy surfaces.
+The supplied rounded gold-and-navy C&C emblem is saved at `assets/cc-logo.png`. It is used in the favicon, navigation, hero, and listing cards. To replace it, overwrite that file with the updated brand image; no other code changes are needed.
 
-Until the logo is added, the header, hero, and footer show a compact navy-and-gold `C&C` fallback. The accessible brand labels remain available.
+If the logo file is unavailable, the header, hero, footer, and listing cards show a compact navy-and-gold `C&C` fallback. Accessible brand labels remain available.
 
 ## Run locally
 
