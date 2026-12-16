@@ -1,10 +1,13 @@
-import { loadListings } from "./lib/storage.js";
+import { loadListings, saveListings } from "./lib/storage.js";
 import { formatCurrency, formatDate } from "./lib/format.js";
 
 const logoImages = document.querySelectorAll('img[src="assets/click-and-claim-logo.png"]');
 const listingGrid = document.querySelector("[data-listing-grid]");
 const listingCount = document.querySelector("[data-listing-count]");
 const searchForm = document.querySelector("[data-search-form]");
+const listingDialog = document.querySelector("[data-listing-dialog]");
+const listingForm = document.querySelector("[data-listing-form]");
+const listingFormMessage = document.querySelector("[data-listing-form-message]");
 let listings;
 let storageError;
 
@@ -99,6 +102,67 @@ function renderListings() {
     ? filtered.map(listingCard).join("")
     : '<p class="empty-state">No listings match those filters. Try another search.</p>';
 }
+
+function showListingForm() {
+  listingForm.reset();
+  listingFormMessage.textContent = "";
+  listingDialog.showModal();
+  document.querySelector("#listing-title").focus();
+}
+
+document.querySelectorAll('[data-action="start-listing"]').forEach((button) => {
+  button.addEventListener("click", showListingForm);
+});
+
+document.querySelectorAll('[data-action="close-listing"]').forEach((button) => {
+  button.addEventListener("click", () => listingDialog.close());
+});
+
+listingDialog.addEventListener("click", (event) => {
+  if (event.target === listingDialog) {
+    listingDialog.close();
+  }
+});
+
+listingForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (storageError) {
+    listingFormMessage.textContent = storageError.message;
+    return;
+  }
+
+  const formData = new FormData(listingForm);
+  const listing = {
+    id: `listing-${crypto.randomUUID()}`,
+    title: String(formData.get("title")).trim(),
+    category: String(formData.get("category")),
+    condition: String(formData.get("condition")),
+    price: Number(formData.get("price")),
+    negotiable: false,
+    location: String(formData.get("location")).trim(),
+    description: String(formData.get("description")).trim(),
+    seller: {
+      name: String(formData.get("sellerName")).trim(),
+      contact: String(formData.get("sellerEmail") || "").trim()
+    },
+    status: "Available",
+    interests: 0,
+    visual: "📦",
+    color: "blue",
+    createdAt: new Date().toISOString()
+  };
+
+  try {
+    const updatedListings = [...listings, listing];
+    saveListings(updatedListings);
+    listings = updatedListings;
+    renderListings();
+    listingDialog.close();
+  } catch (error) {
+    console.error(error);
+    listingFormMessage.textContent = error.message;
+  }
+});
 
 searchForm.addEventListener("input", renderListings);
 searchForm.addEventListener("change", renderListings);

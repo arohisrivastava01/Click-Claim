@@ -95,6 +95,71 @@
       </section>
     </main>
 
+    <dialog class="listing-dialog" data-listing-dialog aria-labelledby="listing-form-title">
+      <form class="listing-form" data-listing-form>
+        <div class="listing-form__heading">
+          <div>
+            <p class="eyebrow">Pass it on</p>
+            <h2 id="listing-form-title">Create a listing</h2>
+          </div>
+          <button class="dialog-close" type="button" data-action="close-listing" aria-label="Close listing form">×</button>
+        </div>
+        <div class="listing-form__fields">
+          <label class="form-field form-field--wide" for="listing-title">
+            <span>Item title</span>
+            <input id="listing-title" name="title" type="text" maxlength="90" placeholder="e.g. Queen-size wooden bed" required>
+          </label>
+          <label class="form-field" for="listing-category">
+            <span>Category</span>
+            <select id="listing-category" name="category" required>
+              <option value="">Choose a category</option>
+              <option>Furniture / Beds &amp; Sofas</option>
+              <option>Electronics</option>
+              <option>Home &amp; Appliances</option>
+              <option>Books</option>
+              <option>Vehicles</option>
+              <option>Other</option>
+            </select>
+          </label>
+          <label class="form-field" for="listing-condition">
+            <span>Condition</span>
+            <select id="listing-condition" name="condition" required>
+              <option value="">Choose condition</option>
+              <option>New</option>
+              <option>Like New</option>
+              <option>Good</option>
+              <option>Fair</option>
+            </select>
+          </label>
+          <label class="form-field" for="listing-price">
+            <span>Asking price (₹)</span>
+            <input id="listing-price" name="price" type="number" min="1" step="1" placeholder="1500" required>
+          </label>
+          <label class="form-field" for="listing-location">
+            <span>Pickup area</span>
+            <input id="listing-location" name="location" type="text" maxlength="100" placeholder="Neighborhood or city" required>
+          </label>
+          <label class="form-field form-field--wide" for="listing-description">
+            <span>Description</span>
+            <textarea id="listing-description" name="description" rows="4" maxlength="700" placeholder="Share useful details about your item." required></textarea>
+          </label>
+          <label class="form-field" for="seller-name">
+            <span>Your name</span>
+            <input id="seller-name" name="sellerName" type="text" maxlength="70" required>
+          </label>
+          <label class="form-field" for="seller-email">
+            <span>Email (optional)</span>
+            <input id="seller-email" name="sellerEmail" type="email" maxlength="120" autocomplete="email">
+          </label>
+        </div>
+        <p class="listing-form__message" data-listing-form-message role="status" aria-live="polite"></p>
+        <div class="listing-form__actions">
+          <button class="button button--outline" type="button" data-action="close-listing">Cancel</button>
+          <button class="button button--gold" type="submit">Create listing</button>
+        </div>
+      </form>
+    </dialog>
+
     <footer class="site-footer">
       <a class="brand brand--footer" href="#" aria-label="Click & Claim home">
         <img class="brand__logo" src="assets/click-and-claim-logo.png" alt="Click & Claim logo">
