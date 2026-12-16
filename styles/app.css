@@ -77,6 +77,20 @@ button {
   object-fit: contain;
 }
 
+.brand-mark-fallback {
+  display: inline-grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--color-gold);
+  color: var(--color-navy);
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: -0.08em;
+}
+
 .brand__name {
   color: var(--color-navy);
   font-size: 1.1rem;
@@ -235,6 +249,13 @@ p {
   font-size: var(--font-size-xl);
   font-weight: 850;
   letter-spacing: -0.04em;
+}
+
+.hero__brand > .brand-mark-fallback {
+  width: min(9rem, 55%);
+  height: 7rem;
+  border-radius: var(--radius-md);
+  font-size: 1.8rem;
 }
 
 .hero__brand small {
@@ -518,6 +539,11 @@ p {
   height: 2rem;
 }
 
+.brand--footer .brand-mark-fallback {
+  width: 2rem;
+  height: 2rem;
+}
+
 @media (max-width: 850px) {
   .site-header {
     flex-wrap: wrap;
@@ -589,6 +615,13 @@ p {
     width: 4rem;
     height: 4rem;
     grid-row: span 2;
+  }
+
+  .hero__brand > .brand-mark-fallback {
+    width: 4rem;
+    height: 4rem;
+    grid-row: span 2;
+    font-size: 1rem;
   }
 
   .hero__brand > span {

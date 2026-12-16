@@ -1,5 +1,6 @@
 import { loadListings } from "./lib/storage.js";
 
+const logoImages = document.querySelectorAll('img[src="assets/click-and-claim-logo.png"]');
 const listingGrid = document.querySelector("[data-listing-grid]");
 const listingCount = document.querySelector("[data-listing-count]");
 const searchForm = document.querySelector("[data-search-form]");
@@ -27,6 +28,27 @@ function escapeHtml(value) {
     "'": "&#39;"
   })[character]);
 }
+
+function showBrandFallback(image) {
+  if (image.dataset.logoFallback) {
+    return;
+  }
+
+  image.dataset.logoFallback = "shown";
+  image.hidden = true;
+  const fallback = document.createElement("span");
+  fallback.className = "brand-mark-fallback";
+  fallback.setAttribute("aria-hidden", "true");
+  fallback.textContent = "C&C";
+  image.insertAdjacentElement("afterend", fallback);
+}
+
+logoImages.forEach((image) => {
+  image.addEventListener("error", () => showBrandFallback(image), { once: true });
+  if (image.complete && image.naturalWidth === 0) {
+    showBrandFallback(image);
+  }
+});
 
 function listingCard(listing) {
   const title = escapeHtml(listing.title);

@@ -1,6 +1,6 @@
-# Click & Claim — 65-Commit Roadmap
+# Click & Claim — 66-Commit Roadmap
 
-Each numbered item is intended to be a small, independently reviewable commit. Follow the list in order and use the exact commit subject shown. Each commit should include only the files for that item.
+Each numbered item is intended to be a small, independently reviewable commit. Follow the list in order and use the exact commit subject shown. Each commit should include only the files for that item. Commits #01–#06 are already present on `main`; the remaining roadmap runs through #66.
 
 ## Phase 1 — Setup, branding, and storage (Commits 01–10)
 
@@ -90,7 +90,7 @@ Each numbered item is intended to be a small, independently reviewable commit. F
 | 57 | `fix: handle invalid and unavailable browser storage` | Show actionable feedback when browser storage cannot be used. |
 | 58 | `fix: constrain uploaded listing photo sizes` | Validate image type and size and handle storage quota safely. |
 
-## Phase 7 — Finalization and verification (Commits 59–65)
+## Phase 7 — Finalization and verification (Commits 59–66)
 
 | # | Exact commit message | Scope |
 |---|---|---|
@@ -101,10 +101,11 @@ Each numbered item is intended to be a small, independently reviewable commit. F
 | 63 | `style: add branded deal and receipt surfaces` | Apply consistent navy/gold/blue brand styling to the deal summary. |
 | 64 | `chore: verify production-ready marketplace assets` | Verify favicon/logo references and clean up unused app assets. |
 | 65 | `chore: complete Click & Claim marketplace verification` | Run final checks and record supported browser and storage behavior. |
+| 66 | `chore: finalize 60-commit marketplace delivery` | Verify the full implementation and the 60 additional commits on `main`. |
 
 ## Batch 1 — Commits #01–#05
 
-These are the exact commands used for the first five commits. Run each `git add`/`git commit` pair separately; the final push sends the batch to the configured `origin` remote and `main` branch.
+These are the exact commands used for the first five commits; Batch 1 has already been pushed to `origin/main`.
 
 ```powershell
 git add index.html README.md COMMIT_PLAN.md
@@ -117,5 +118,23 @@ git add src/data/seed.js src/app.js styles/app.css README.md COMMIT_PLAN.md
 git commit -m "feat: add categorized marketplace demo listings"
 git add src/lib/storage.js src/app.js
 git commit -m "feat: persist marketplace listings in local storage"
-git push origin main
+```
+
+## Batch 2 — Commits #07–#12
+
+Run each pair separately. This batch is kept local for review before pushing.
+
+```powershell
+git add src/app.js styles/app.css COMMIT_PLAN.md
+git commit -m "feat: add logo-aware brand presentation"
+git add src/lib/format.js src/app.js styles/app.css
+git commit -m "feat: add currency and date formatting helpers"
+git add package.json tests/storage.test.js
+git commit -m "test: cover marketplace storage behavior"
+git add README.md
+git commit -m "docs: document local development setup"
+git add index.html src/app.js styles/app.css
+git commit -m "feat: add seller listing form"
+git add index.html src/app.js styles/app.css
+git commit -m "feat: add multi-photo listing uploads"
 ```
