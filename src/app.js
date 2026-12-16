@@ -1,14 +1,10 @@
 import { loadListings } from "./lib/storage.js";
+import { formatCurrency, formatDate } from "./lib/format.js";
 
 const logoImages = document.querySelectorAll('img[src="assets/click-and-claim-logo.png"]');
 const listingGrid = document.querySelector("[data-listing-grid]");
 const listingCount = document.querySelector("[data-listing-count]");
 const searchForm = document.querySelector("[data-search-form]");
-const currency = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0
-});
 let listings;
 let storageError;
 
@@ -70,8 +66,9 @@ function listingCard(listing) {
         <div class="listing-card__meta"><span>${category}</span><span>${condition}</span></div>
         <h3>${title}</h3>
         <p class="listing-card__seller">${seller} <span>·</span> ${location}</p>
+        <p class="listing-card__date">Listed ${formatDate(listing.createdAt)}</p>
         <div class="listing-card__footer">
-          <strong>${currency.format(listing.price)}</strong>
+          <strong>${formatCurrency(listing.price)}</strong>
           <span>${Number(listing.interests) || 0} interested</span>
         </div>
       </div>
