@@ -85,6 +85,14 @@
             <span>Max price (₹)</span>
             <input name="maxPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Any" aria-label="Maximum price">
           </label>
+          <label class="filter-field">
+            <span>Sort by</span>
+            <select name="sort" aria-label="Sort listings">
+              <option value="newest">Newest</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+            </select>
+          </label>
           <button class="button button--outline" type="reset">Clear filters</button>
         </form>
         <p class="filter-error" data-filter-error role="status" aria-live="polite"></p>

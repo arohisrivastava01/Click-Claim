@@ -3,6 +3,7 @@ import { formatCurrency, formatDate } from "./lib/format.js";
 import { validateListingDraft } from "./lib/validation.js";
 import { matchesListingQuery } from "./lib/search.js";
 import { matchesPriceRange, validatePriceRange } from "./lib/price-filter.js";
+import { sortListings } from "./lib/listing-sort.js";
 
 const logoImages = document.querySelectorAll('img[src="assets/cc-logo.png"]');
 const listingGrid = document.querySelector("[data-listing-grid]");
@@ -131,6 +132,7 @@ function renderListings() {
   const query = String(formData.get("query") || "").trim().toLowerCase();
   const category = String(formData.get("category") || "");
   const condition = String(formData.get("condition") || "");
+  const sortBy = String(formData.get("sort") || "newest");
   const minPrice = String(formData.get("minPrice") || "");
   const maxPrice = String(formData.get("maxPrice") || "");
   const priceRangeError = validatePriceRange(minPrice, maxPrice);
@@ -149,8 +151,9 @@ function renderListings() {
   }
 
   listingCount.textContent = `${filtered.length} ${filtered.length === 1 ? "item" : "items"} nearby`;
-  listingGrid.innerHTML = filtered.length
-    ? filtered.map(listingCard).join("")
+  const sortedListings = sortListings(filtered, sortBy);
+  listingGrid.innerHTML = sortedListings.length
+    ? sortedListings.map(listingCard).join("")
     : '<p class="empty-state">No listings match those filters. Try another search.</p>';
   listingGrid.querySelectorAll('img[src="assets/cc-logo.png"]').forEach(registerLogoFallback);
   updateCategoryQuickFilters();
