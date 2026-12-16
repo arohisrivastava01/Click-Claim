@@ -1,6 +1,7 @@
 import { seedListings } from "../data/seed.js";
 
 const LISTINGS_KEY = "click-claim:listings:v1";
+const BUYER_ID_KEY = "click-claim:buyer-id:v1";
 
 function cloneSeedListings() {
   return JSON.parse(JSON.stringify(seedListings));
@@ -57,4 +58,19 @@ export function appendListing(listings, listing) {
   const updatedListings = [...listings, listing];
   saveListings(updatedListings);
   return updatedListings;
+}
+
+export function getOrCreateBuyerId() {
+  try {
+    const savedId = window.localStorage.getItem(BUYER_ID_KEY);
+    if (savedId) {
+      return savedId;
+    }
+
+    const buyerId = `buyer-${window.crypto.randomUUID()}`;
+    window.localStorage.setItem(BUYER_ID_KEY, buyerId);
+    return buyerId;
+  } catch (error) {
+    throw new Error(`Unable to identify this buyer in browser storage: ${error.message}`);
+  }
 }

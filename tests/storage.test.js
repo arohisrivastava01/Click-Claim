@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { appendListing, loadListings, saveListings } from "../src/lib/storage.js";
+import { appendListing, getOrCreateBuyerId, loadListings, saveListings } from "../src/lib/storage.js";
 
 let storage;
 
@@ -54,6 +54,16 @@ test("appends and persists a new listing without replacing existing data", () =>
 test("rejects invalid listing append arguments", () => {
   assert.throws(() => appendListing({}, {}), /listings must be an array/);
   assert.throws(() => appendListing([], null), /listing object is required/);
+});
+
+test("creates a stable local buyer id", () => {
+  globalThis.window.crypto = { randomUUID: () => "stable-id" };
+
+  const firstId = getOrCreateBuyerId();
+  const secondId = getOrCreateBuyerId();
+
+  assert.equal(firstId, "buyer-stable-id");
+  assert.equal(secondId, firstId);
 });
 
 test("reports malformed saved JSON instead of silently resetting it", () => {

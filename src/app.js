@@ -1,4 +1,4 @@
-import { appendListing, loadListings, saveListings } from "./lib/storage.js";
+import { appendListing, getOrCreateBuyerId, loadListings, saveListings } from "./lib/storage.js";
 import { formatCurrency, formatDate } from "./lib/format.js";
 import { validateListingDraft } from "./lib/validation.js";
 import { matchesListingQuery } from "./lib/search.js";
@@ -230,6 +230,17 @@ function showListingDetail(listingId) {
   const sellerName = escapeHtml(listing.seller.name);
   const pickupArea = String(listing.location);
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pickupArea)}`;
+  let buyerId;
+  let buyerIdError = "";
+  try {
+    buyerId = getOrCreateBuyerId();
+  } catch (error) {
+    buyerIdError = error.message;
+    console.error(error);
+  }
+  const interestedBuyerIds = Array.isArray(listing.interestedBuyerIds) ? listing.interestedBuyerIds : [];
+  const alreadyInterested = buyerId ? interestedBuyerIds.includes(buyerId) : false;
+  const interestCount = Number(listing.interests) || 0;
 
   detailContent.dataset.listingId = listing.id;
   detailContent.innerHTML = `
@@ -243,6 +254,11 @@ function showListingDetail(listingId) {
         <h2 id="detail-title">${escapeHtml(listing.title)}</h2>
         <p class="detail-price">${formatCurrency(listing.price)}${listing.negotiable ? '<span>Negotiable</span>' : ""}</p>
         <p class="detail-description">${escapeHtml(listing.description)}</p>
+        <div class="detail-interest" data-detail-interest>
+          <button class="button button--primary" type="button" data-show-interest="${escapeHtml(listing.id)}"${alreadyInterested || buyerIdError ? " disabled" : ""}>${alreadyInterested ? "Interest shown" : "Show Interest"}</button>
+          <span data-detail-interest-count aria-live="polite">${interestCount} interested</span>
+          <p data-interest-feedback role="status" aria-live="polite">${escapeHtml(buyerIdError || (alreadyInterested ? "Your interest has been recorded." : ""))}</p>
+        </div>
         <dl class="detail-facts">
           <div><dt>Condition</dt><dd>${escapeHtml(listing.condition)}</dd></div>
           <div><dt>Seller</dt><dd>${sellerName}</dd></div>
@@ -271,6 +287,12 @@ detailContent.addEventListener("click", (event) => {
     return;
   }
 
+  const interestButton = event.target.closest("[data-show-interest]");
+  if (interestButton) {
+    recordInterest(interestButton.dataset.showInterest);
+    return;
+  }
+
   const thumbnail = event.target.closest("[data-detail-photo]");
   if (!thumbnail) {
     return;
@@ -296,6 +318,41 @@ detailContent.addEventListener("click", (event) => {
     button.setAttribute("aria-pressed", String(active));
   });
 });
+
+function recordInterest(listingId) {
+  const listing = listings.find((item) => item.id === listingId);
+  if (!listing) {
+    return;
+  }
+
+  const feedback = detailContent.querySelector("[data-interest-feedback]");
+  try {
+    const buyerId = getOrCreateBuyerId();
+    const interestedBuyerIds = Array.isArray(listing.interestedBuyerIds) ? listing.interestedBuyerIds : [];
+    if (interestedBuyerIds.includes(buyerId)) {
+      return;
+    }
+
+    const updatedListing = {
+      ...listing,
+      interestedBuyerIds: [...interestedBuyerIds, buyerId],
+      interests: (Number(listing.interests) || 0) + 1
+    };
+    const updatedListings = listings.map((item) => item.id === listingId ? updatedListing : item);
+    saveListings(updatedListings);
+    listings = updatedListings;
+    renderListings();
+
+    detailContent.querySelector("[data-detail-interest-count]").textContent = `${updatedListing.interests} interested`;
+    const button = detailContent.querySelector("[data-show-interest]");
+    button.disabled = true;
+    button.textContent = "Interest shown";
+    feedback.textContent = "Your interest has been recorded for this item.";
+  } catch (error) {
+    console.error(error);
+    feedback.textContent = error.message;
+  }
+}
 
 let selectedPhotos = [];
 let photoPreviewUrls = [];

@@ -749,6 +749,28 @@ p {
   font-size: var(--font-size-xs);
 }
 
+.detail-interest {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+.detail-interest > span {
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.detail-interest > p {
+  grid-column: 1 / -1;
+  min-height: 1.25rem;
+  margin: 0;
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+}
+
 .detail-description {
   color: var(--color-muted);
   white-space: pre-wrap;
