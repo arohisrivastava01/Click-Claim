@@ -4,6 +4,7 @@ import { validateListingDraft } from "./lib/validation.js";
 import { matchesListingQuery } from "./lib/search.js";
 import { matchesPriceRange, validatePriceRange } from "./lib/price-filter.js";
 import { sortListings } from "./lib/listing-sort.js";
+import { getListingInterestCount } from "./lib/interests.js";
 
 const logoImages = document.querySelectorAll('img[src="assets/cc-logo.png"]');
 const listingGrid = document.querySelector("[data-listing-grid]");
@@ -75,6 +76,7 @@ function listingCard(listing) {
     : "";
   const seller = escapeHtml(listing.seller.name);
   const location = escapeHtml(listing.location);
+  const interestCount = getListingInterestCount(listing);
   const visual = escapeHtml(listing.visual);
   const statusClass = listing.status.toLowerCase();
   const coverPhotoIndex = Number.isInteger(listing.coverPhotoIndex) ? listing.coverPhotoIndex : 0;
@@ -115,7 +117,7 @@ function listingCard(listing) {
         <div class="listing-card__footer">
           <strong>${formatCurrency(listing.price)}</strong>
           <img class="listing-card__brand-logo" src="assets/cc-logo.png" alt="Click & Claim C&C logo" loading="lazy">
-          <span>${Number(listing.interests) || 0} interested</span>
+          <span data-listing-interest-count="${escapeHtml(listing.id)}" aria-live="polite">${interestCount} interested</span>
         </div>
         <button class="listing-card__view" type="button" data-view-listing="${escapeHtml(listing.id)}">View item details</button>
         ${managementActions}
@@ -240,7 +242,7 @@ function showListingDetail(listingId) {
   }
   const interestedBuyerIds = Array.isArray(listing.interestedBuyerIds) ? listing.interestedBuyerIds : [];
   const alreadyInterested = buyerId ? interestedBuyerIds.includes(buyerId) : false;
-  const interestCount = Number(listing.interests) || 0;
+  const interestCount = getListingInterestCount(listing);
 
   detailContent.dataset.listingId = listing.id;
   detailContent.innerHTML = `
@@ -336,14 +338,14 @@ function recordInterest(listingId) {
     const updatedListing = {
       ...listing,
       interestedBuyerIds: [...interestedBuyerIds, buyerId],
-      interests: (Number(listing.interests) || 0) + 1
+      interests: getListingInterestCount(listing) + 1
     };
     const updatedListings = listings.map((item) => item.id === listingId ? updatedListing : item);
     saveListings(updatedListings);
     listings = updatedListings;
     renderListings();
 
-    detailContent.querySelector("[data-detail-interest-count]").textContent = `${updatedListing.interests} interested`;
+    detailContent.querySelector("[data-detail-interest-count]").textContent = `${getListingInterestCount(updatedListing)} interested`;
     const button = detailContent.querySelector("[data-show-interest]");
     button.disabled = true;
     button.textContent = "Interest shown";
