@@ -8,6 +8,7 @@ const listingGrid = document.querySelector("[data-listing-grid]");
 const listingCount = document.querySelector("[data-listing-count]");
 const searchForm = document.querySelector("[data-search-form]");
 const categoryQuickFilters = document.querySelector("[data-category-quick-filters]");
+const conditionQuickFilters = document.querySelector("[data-condition-quick-filters]");
 const listingDialog = document.querySelector("[data-listing-dialog]");
 const listingForm = document.querySelector("[data-listing-form]");
 const listingFormMessage = document.querySelector("[data-listing-form-message]");
@@ -140,12 +141,20 @@ function renderListings() {
     : '<p class="empty-state">No listings match those filters. Try another search.</p>';
   listingGrid.querySelectorAll('img[src="assets/cc-logo.png"]').forEach(registerLogoFallback);
   updateCategoryQuickFilters();
+  updateConditionQuickFilters();
 }
 
 function updateCategoryQuickFilters() {
   const activeCategory = String(new FormData(searchForm).get("category") || "");
   categoryQuickFilters.querySelectorAll("[data-category-filter]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.categoryFilter === activeCategory));
+  });
+}
+
+function updateConditionQuickFilters() {
+  const activeCondition = String(new FormData(searchForm).get("condition") || "");
+  conditionQuickFilters.querySelectorAll("[data-condition-filter]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.conditionFilter === activeCondition));
   });
 }
 
@@ -393,6 +402,20 @@ categoryQuickFilters.addEventListener("click", (event) => {
   }
 
   searchForm.elements.namedItem("category").value = filterButton.dataset.categoryFilter;
+  renderListings();
+});
+
+conditionQuickFilters.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) {
+    return;
+  }
+
+  const filterButton = event.target.closest("[data-condition-filter]");
+  if (!filterButton) {
+    return;
+  }
+
+  searchForm.elements.namedItem("condition").value = filterButton.dataset.conditionFilter;
   renderListings();
 });
 
