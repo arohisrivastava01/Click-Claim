@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0a2a44">
+    <meta name="description" content="Buy and sell locally with Click & Claim.">
+    <title>Click &amp; Claim — Local Marketplace</title>
+    <link rel="icon" href="assets/click-and-claim-logo.png" type="image/png">
+    <link rel="stylesheet" href="styles/tokens.css">
+    <link rel="stylesheet" href="styles/app.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="Click & Claim home">
+        <img class="brand__logo" src="assets/click-and-claim-logo.png" alt="Click & Claim logo">
+        <span class="brand__name">Click <span>&amp;</span> Claim</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="#marketplace">Explore</a>
+        <a href="#sell">Sell an item</a>
+        <a href="#saved">Saved</a>
+        <a href="#deals">My deals</a>
+      </nav>
+      <button class="button button--primary" type="button" data-action="start-listing">＋ List an item</button>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero__copy">
+          <p class="eyebrow">Good finds. Great connections.</p>
+          <h1 id="hero-title">A better home for things <span>ready for their next.</span></h1>
+          <p class="hero__description">Discover pre-loved treasures nearby, make a fair offer, and connect directly with your community.</p>
+          <a class="button button--gold" href="#marketplace">Explore the marketplace <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="hero__brand" aria-label="Click & Claim marketplace">
+          <img src="assets/click-and-claim-logo.png" alt="Click & Claim logo">
+          <span>Click &amp; Claim</span>
+          <small>BUY • SELL • REPEAT</small>
+        </div>
+      </section>
+
+      <section id="marketplace" class="marketplace section" aria-labelledby="marketplace-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Your neighborhood marketplace</p>
+            <h2 id="marketplace-title">Find your next great thing</h2>
+          </div>
+          <p class="muted" data-listing-count>Browse local listings</p>
+        </div>
+
+        <form class="search-panel" role="search" data-search-form>
+          <label class="search-field">
+            <span class="visually-hidden">Search items</span>
+            <span aria-hidden="true">⌕</span>
+            <input name="query" type="search" placeholder="Search beds, lamps, books..." autocomplete="off">
+          </label>
+          <label class="filter-field">
+            <span>Category</span>
+            <select name="category" aria-label="Filter by category">
+              <option value="">All categories</option>
+              <option>Furniture / Beds &amp; Sofas</option>
+              <option>Electronics</option>
+              <option>Home &amp; Appliances</option>
+              <option>Books</option>
+              <option>Vehicles</option>
+              <option>Other</option>
+            </select>
+          </label>
+          <label class="filter-field">
+            <span>Condition</span>
+            <select name="condition" aria-label="Filter by condition">
+              <option value="">Any condition</option>
+              <option>New</option>
+              <option>Like New</option>
+              <option>Good</option>
+              <option>Fair</option>
+            </select>
+          </label>
+          <button class="button button--outline" type="reset">Clear filters</button>
+        </form>
+
+        <div class="listing-grid" data-listing-grid aria-live="polite">
+          <p class="empty-state">Listings will appear here.</p>
+        </div>
+      </section>
+
+      <section id="sell" class="callout section">
+        <div>
+          <p class="eyebrow">Ready to pass it on?</p>
+          <h2>Make room for something new.</h2>
+          <p>List your item, set a fair price, and find someone who will love it.</p>
+        </div>
+        <button class="button button--gold" type="button" data-action="start-listing">Start a listing <span aria-hidden="true">→</span></button>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand brand--footer" href="#" aria-label="Click & Claim home">
+        <img class="brand__logo" src="assets/click-and-claim-logo.png" alt="Click & Claim logo">
+        <span class="brand__name">Click <span>&amp;</span> Claim</span>
+      </a>
+      <p>Buy thoughtfully. Sell simply. Meet locally.</p>
+      <a href="#safety">Safe buying &amp; selling</a>
+    </footer>
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>
