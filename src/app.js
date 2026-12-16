@@ -8,6 +8,9 @@ const searchForm = document.querySelector("[data-search-form]");
 const listingDialog = document.querySelector("[data-listing-dialog]");
 const listingForm = document.querySelector("[data-listing-form]");
 const listingFormMessage = document.querySelector("[data-listing-form-message]");
+const photoInput = document.querySelector("#listing-photos");
+const photoPreview = document.querySelector("[data-photo-preview]");
+const listingSubmit = document.querySelector("[data-listing-submit]");
 let listings;
 let storageError;
 
@@ -57,11 +60,19 @@ function listingCard(listing) {
   const location = escapeHtml(listing.location);
   const visual = escapeHtml(listing.visual);
   const statusClass = listing.status.toLowerCase();
+  const coverPhoto = Array.isArray(listing.photos)
+    && typeof listing.photos[0] === "string"
+    && listing.photos[0].startsWith("data:image/")
+    ? escapeHtml(listing.photos[0])
+    : null;
+  const imageContent = coverPhoto
+    ? `<img class="listing-card__cover" src="${coverPhoto}" alt="" loading="lazy" decoding="async">`
+    : `<span aria-hidden="true">${visual}</span>`;
 
   return `
     <article class="listing-card">
       <div class="listing-card__image listing-card__image--${escapeHtml(listing.color)}" role="img" aria-label="${title} listing image">
-        <span aria-hidden="true">${visual}</span>
+        ${imageContent}
         <span class="status-badge status-badge--${escapeHtml(statusClass)}">${escapeHtml(listing.status)}</span>
         <button class="save-button" type="button" aria-label="Save ${title}" title="Save listing">♡</button>
       </div>
@@ -103,9 +114,68 @@ function renderListings() {
     : '<p class="empty-state">No listings match those filters. Try another search.</p>';
 }
 
+let selectedPhotos = [];
+let photoPreviewUrls = [];
+
+function clearPhotoPreviews() {
+  photoPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+  photoPreviewUrls = [];
+  photoPreview.replaceChildren();
+  photoPreview.hidden = true;
+}
+
+function renderPhotoPreviews() {
+  clearPhotoPreviews();
+  selectedPhotos.forEach((file, index) => {
+    const url = URL.createObjectURL(file);
+    photoPreviewUrls.push(url);
+
+    const figure = document.createElement("figure");
+    figure.className = "photo-preview__item";
+    const image = document.createElement("img");
+    image.src = url;
+    image.alt = `Preview of selected photo ${index + 1}`;
+    const caption = document.createElement("figcaption");
+    caption.textContent = `Photo ${index + 1}`;
+    figure.append(image, caption);
+    photoPreview.append(figure);
+  });
+  photoPreview.hidden = selectedPhotos.length === 0;
+}
+
+function readPhotoAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => {
+      if (typeof reader.result === "string") {
+        resolve(reader.result);
+      } else {
+        reject(new Error(`Unable to read photo "${file.name}".`));
+      }
+    }, { once: true });
+    reader.addEventListener("error", () => {
+      reject(reader.error || new Error(`Unable to read photo "${file.name}".`));
+    }, { once: true });
+    reader.readAsDataURL(file);
+  });
+}
+
+photoInput.addEventListener("change", () => {
+  selectedPhotos = Array.from(photoInput.files);
+  renderPhotoPreviews();
+});
+
+listingDialog.addEventListener("close", () => {
+  listingForm.reset();
+  selectedPhotos = [];
+  clearPhotoPreviews();
+});
+
 function showListingForm() {
   listingForm.reset();
   listingFormMessage.textContent = "";
+  selectedPhotos = [];
+  clearPhotoPreviews();
   listingDialog.showModal();
   document.querySelector("#listing-title").focus();
 }
@@ -124,7 +194,7 @@ listingDialog.addEventListener("click", (event) => {
   }
 });
 
-listingForm.addEventListener("submit", (event) => {
+listingForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (storageError) {
     listingFormMessage.textContent = storageError.message;
@@ -132,27 +202,30 @@ listingForm.addEventListener("submit", (event) => {
   }
 
   const formData = new FormData(listingForm);
-  const listing = {
-    id: `listing-${crypto.randomUUID()}`,
-    title: String(formData.get("title")).trim(),
-    category: String(formData.get("category")),
-    condition: String(formData.get("condition")),
-    price: Number(formData.get("price")),
-    negotiable: false,
-    location: String(formData.get("location")).trim(),
-    description: String(formData.get("description")).trim(),
-    seller: {
-      name: String(formData.get("sellerName")).trim(),
-      contact: String(formData.get("sellerEmail") || "").trim()
-    },
-    status: "Available",
-    interests: 0,
-    visual: "📦",
-    color: "blue",
-    createdAt: new Date().toISOString()
-  };
-
+  listingSubmit.disabled = true;
+  listingFormMessage.textContent = "";
   try {
+    const photos = await Promise.all(selectedPhotos.map(readPhotoAsDataUrl));
+    const listing = {
+      id: `listing-${crypto.randomUUID()}`,
+      title: String(formData.get("title")).trim(),
+      category: String(formData.get("category")),
+      condition: String(formData.get("condition")),
+      price: Number(formData.get("price")),
+      negotiable: false,
+      location: String(formData.get("location")).trim(),
+      description: String(formData.get("description")).trim(),
+      seller: {
+        name: String(formData.get("sellerName")).trim(),
+        contact: String(formData.get("sellerEmail") || "").trim()
+      },
+      status: "Available",
+      interests: 0,
+      visual: "📦",
+      color: "blue",
+      photos,
+      createdAt: new Date().toISOString()
+    };
     const updatedListings = [...listings, listing];
     saveListings(updatedListings);
     listings = updatedListings;
@@ -161,6 +234,8 @@ listingForm.addEventListener("submit", (event) => {
   } catch (error) {
     console.error(error);
     listingFormMessage.textContent = error.message;
+  } finally {
+    listingSubmit.disabled = false;
   }
 });
 
